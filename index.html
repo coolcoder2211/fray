@@ -3,23 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fray — Open-Source JavaScript &amp; Electron Browser for macOS</title>
-  <meta name="description" content="Fray (fray.js.org) is an open-source JavaScript &amp; Electron desktop browser featuring 21 full skins, 14 animated Canvas backdrops, live GPU shaders, .fluxmod theme bundles, Chrome extensions, and Wali AI (Closed Beta)." />
+  <title>Fray — 100% Open-Source Customizable Browser for macOS</title>
+  <meta name="description" content="Download Fray v1.0.0 for macOS (Apple Silicon DMG). 100% open-source (MPL-2.0) Electron & JavaScript browser with zero telemetry, 21 skins, 14 animated Canvas backdrops, live particle FX, 11 GPU shaders, Chrome extensions, built-in auto-updater, and Wali AI (Closed Beta)." />
   <style>
     :root {
-      --bg: #08090d;
-      --bg-2: #101219;
-      --card: rgba(255, 255, 255, 0.04);
-      --card-hover: rgba(255, 255, 255, 0.075);
-      --line: rgba(255, 255, 255, 0.09);
-      --fg: #f4f5f8;
-      --fg-dim: rgba(244, 245, 248, 0.68);
-      --fg-faint: rgba(244, 245, 248, 0.44);
+      --bg: #07080c;
+      --bg-2: #0f1118;
+      --card: rgba(255, 255, 255, 0.036);
+      --card-hover: rgba(255, 255, 255, 0.072);
+      --line: rgba(255, 255, 255, 0.095);
+      --fg: #f5f6fa;
+      --fg-dim: rgba(245, 246, 250, 0.68);
+      --fg-faint: rgba(245, 246, 250, 0.44);
       --accent: #0a84ff;
       --accent-2: #64d2ff;
+      --green: #30d158;
+      --amber: #f59e0b;
       --spring: cubic-bezier(0.16, 1, 0.3, 1);
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     html, body {
       margin: 0; padding: 0;
       background: var(--bg); color: var(--fg);
@@ -30,150 +33,212 @@
     body::before {
       content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
       background:
-        radial-gradient(960px 540px at 50% -10%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 68%),
-        radial-gradient(640px 420px at 85% 22%, color-mix(in srgb, var(--accent-2) 13%, transparent), transparent 70%);
+        radial-gradient(1000px 560px at 50% -12%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 68%),
+        radial-gradient(640px 440px at 88% 20%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 70%);
       transition: background 0.35s ease;
     }
-    .wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+    .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
 
     /* Nav */
     nav {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 22px 0; border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(7, 8, 12, 0.72); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-in {
+      max-width: 1100px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
     .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--fg); }
-    .brand svg { width: 32px; height: 32px; }
-    .brand span { font-size: 17px; font-weight: 660; letter-spacing: -0.02em; }
-    .brand small {
-      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-      background: var(--card); border: 1px solid var(--line); color: var(--fg-dim);
+    .brand svg { width: 30px; height: 30px; }
+    .brand span { font-size: 17px; font-weight: 680; letter-spacing: -0.025em; }
+    .oss-pill {
+      font-size: 10.5px; font-weight: 680; letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(48, 209, 88, 0.14); color: var(--green);
+      border: 1px solid rgba(48, 209, 88, 0.36);
     }
-    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links { display: flex; align-items: center; gap: 20px; }
     .nav-links a {
-      color: var(--fg-dim); text-decoration: none; font-size: 13.5px; font-weight: 500;
+      color: var(--fg-dim); text-decoration: none; font-size: 13.5px; font-weight: 520;
       transition: color 0.16s;
     }
     .nav-links a:hover { color: var(--fg); }
+    .nav-gh {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--fg) !important;
+      font-size: 12.8px !important; font-weight: 560 !important;
+    }
+    .nav-gh:hover { background: var(--card-hover); border-color: rgba(255, 255, 255, 0.2); }
     .nav-dl {
       height: 34px; padding: 0 15px; border-radius: 999px;
-      background: var(--accent); color: #fff !important; font-weight: 580 !important;
+      background: var(--accent); color: #fff !important; font-weight: 600 !important;
       display: inline-flex; align-items: center; gap: 7px;
       transition: transform 0.18s var(--spring), filter 0.16s !important;
     }
     .nav-dl:hover { filter: brightness(1.1); transform: translateY(-1px); }
 
     /* Hero */
-    .hero { text-align: center; padding: 74px 0 48px; }
+    .hero { text-align: center; padding: 72px 0 46px; }
+    .hero-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
     .badge {
       display: inline-flex; align-items: center; gap: 8px;
-      height: 28px; padding: 0 13px; border-radius: 999px;
+      height: 29px; padding: 0 13px; border-radius: 999px;
       background: var(--card); border: 1px solid var(--line);
-      font-size: 12px; font-weight: 550; color: var(--fg-dim);
-      margin-bottom: 22px;
+      font-size: 12px; font-weight: 560; color: var(--fg-dim);
     }
-    .badge i { width: 7px; height: 7px; border-radius: 50%; background: #30d158; display: inline-block; }
+    .badge.oss {
+      background: rgba(48, 209, 88, 0.11); border-color: rgba(48, 209, 88, 0.34); color: #7ef29d;
+    }
+    .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.22); }
     h1 {
-      margin: 0 auto 18px; max-width: 820px;
-      font-size: clamp(38px, 6.2vw, 64px); line-height: 1.05;
-      font-weight: 680; letter-spacing: -0.038em;
-      background: linear-gradient(180deg, #ffffff 30%, rgba(255, 255, 255, 0.65) 100%);
+      margin: 0 auto 18px; max-width: 840px;
+      font-size: clamp(38px, 6.2vw, 66px); line-height: 1.04;
+      font-weight: 700; letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #ffffff 32%, rgba(255, 255, 255, 0.64) 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
     .sub {
-      margin: 0 auto 32px; max-width: 620px;
-      font-size: 17px; line-height: 1.56; color: var(--fg-dim);
+      margin: 0 auto 32px; max-width: 650px;
+      font-size: 17.5px; line-height: 1.56; color: var(--fg-dim);
     }
+    .sub strong { color: var(--fg); font-weight: 600; }
     .cta-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
     .btn-primary {
-      height: 48px; padding: 0 26px; border-radius: 13px; text-decoration: none;
-      background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
+      height: 50px; padding: 0 26px; border-radius: 14px; text-decoration: none;
+      background: var(--accent); color: #fff; font-size: 15.2px; font-weight: 620;
       display: inline-flex; align-items: center; gap: 10px;
-      box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 36%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      box-shadow: 0 12px 34px color-mix(in srgb, var(--accent) 38%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28);
       transition: transform 0.2s var(--spring), filter 0.16s;
     }
     .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .btn-primary:active { transform: scale(0.98); }
     .btn-ghost {
-      height: 48px; padding: 0 20px; border-radius: 13px; text-decoration: none;
+      height: 50px; padding: 0 22px; border-radius: 14px; text-decoration: none;
       background: var(--card); border: 1px solid var(--line); color: var(--fg);
-      font-size: 14.5px; font-weight: 560; display: inline-flex; align-items: center; gap: 8px;
-      transition: background 0.16s, border-color 0.16s;
+      font-size: 14.8px; font-weight: 560; display: inline-flex; align-items: center; gap: 9px;
+      transition: background 0.16s, border-color 0.16s, transform 0.2s var(--spring);
     }
-    .btn-ghost:hover { background: var(--card-hover); border-color: rgba(255, 255, 255, 0.18); }
+    .btn-ghost:hover { background: var(--card-hover); border-color: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
     .meta-strip {
-      display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 20px;
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 20px;
       font-size: 12.5px; color: var(--fg-faint); font-variant-numeric: tabular-nums;
     }
+    .sha-btn {
+      background: none; border: 0; padding: 0; color: var(--fg-dim); font: inherit;
+      cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .sha-btn:hover { color: var(--fg); }
 
-    /* Interactive Browser Preview */
+    /* Interactive Browser Sandbox Preview */
+    @keyframes rgbSpin { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
     .preview-shell {
-      margin: 44px auto 0; max-width: 920px; border-radius: 20px; padding: 10px;
+      position: relative; margin: 46px auto 0; max-width: 940px; border-radius: 20px; padding: 10px;
       background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 28%, #10131c), #0b0d14);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-      transition: background 0.35s ease, box-shadow 0.35s ease;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: background 0.35s ease, box-shadow 0.35s ease, border-radius 0.25s ease;
     }
+    .preview-shell.brutal { border-radius: 0; box-shadow: 0 0 0 2.5px #fff, 8px 8px 0 var(--accent); }
     .preview-shell.neon-rim {
-      box-shadow: 0 0 0 2px var(--accent), 0 0 42px color-mix(in srgb, var(--accent) 42%, transparent), 0 28px 90px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 0 0 2px var(--accent), 0 0 42px color-mix(in srgb, var(--accent) 44%, transparent), 0 28px 90px rgba(0, 0, 0, 0.65);
     }
-    .preview-inner { display: flex; gap: 10px; min-height: 360px; }
+    .preview-shell.rgb-rim::before {
+      content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2.5px; pointer-events: none;
+      background: linear-gradient(120deg, #ff2d55, #ff9f0a, #30d158, #0a84ff, #bf5af2, #ff2d55);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      animation: rgbSpin 4.5s linear infinite;
+    }
+    .preview-inner { display: flex; gap: 10px; min-height: 375px; }
+    .preview-inner.horiz { flex-direction: column; }
     .p-sb {
-      width: 215px; flex: none; padding: 12px; border-radius: 13px;
-      background: rgba(12, 14, 22, 0.58); border: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex; flex-direction: column; gap: 8px; text-align: left;
+      width: 222px; flex: none; padding: 12px; border-radius: 13px;
+      background: rgba(12, 14, 22, 0.62); border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; flex-direction: column; gap: 7px; text-align: left;
     }
-    .dots { display: flex; gap: 6px; margin-bottom: 6px; }
+    .preview-inner.horiz .p-sb {
+      width: 100%; flex-direction: row; align-items: center; flex-wrap: wrap; padding: 9px 12px;
+    }
+    .dots { display: flex; gap: 6px; margin-bottom: 5px; }
+    .preview-inner.horiz .dots { margin-bottom: 0; margin-right: 6px; }
     .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
     .p-url {
       height: 30px; border-radius: 8px; padding: 0 10px; font-size: 12px; color: var(--fg-dim);
       background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex; align-items: center;
+      display: flex; align-items: center; gap: 6px;
     }
+    .preview-inner.horiz .p-url { flex: 1; min-width: 150px; }
     .p-tab {
       height: 30px; border-radius: 8px; padding: 0 10px; font-size: 12px; color: var(--fg-dim);
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .p-tab.on {
       background: color-mix(in srgb, var(--accent) 24%, rgba(255, 255, 255, 0.08));
-      color: #fff; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      color: #fff; border: 1px solid color-mix(in srgb, var(--accent) 46%, transparent);
       font-weight: 560;
     }
     .p-tab-l { display: flex; align-items: center; gap: 8px; }
     .p-tab b { width: 8px; height: 8px; border-radius: 3px; background: currentColor; opacity: 0.65; }
     .beta-mini {
-      font-size: 8.5px; font-weight: 760; letter-spacing: 0.06em; padding: 1px 5px; border-radius: 4px;
-      background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.45);
+      font-size: 8.5px; font-weight: 780; letter-spacing: 0.06em; padding: 1.5px 5px; border-radius: 4px;
+      background: rgba(245, 158, 11, 0.2); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.45);
     }
     .p-stage {
       flex: 1; border-radius: 13px; padding: 36px 28px; position: relative; overflow: hidden;
-      background: radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--accent) 22%, #131624), #0a0b10 72%);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      background: #090b10; border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
     }
-    .p-clock { font-size: 56px; font-weight: 260; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1; }
+    #preview-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.9; }
+    .p-stage > *:not(canvas) { position: relative; z-index: 2; }
+    .p-clock { font-size: 58px; font-weight: 260; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 6px 28px rgba(0,0,0,0.45); }
     .p-search {
       width: min(440px, 100%); height: 42px; border-radius: 12px; padding: 0 16px;
-      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(15, 17, 25, 0.72); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       display: flex; align-items: center; justify-content: space-between; color: var(--fg-dim); font-size: 13px;
     }
-    .theme-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .p-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .theme-pill {
-      height: 30px; padding: 0 13px; border-radius: 999px; cursor: pointer;
+      height: 31px; padding: 0 13px; border-radius: 999px; cursor: pointer;
       background: var(--card); border: 1px solid var(--line); color: var(--fg-dim);
       font-size: 12px; font-weight: 540; transition: all 0.16s;
     }
-    .theme-pill:hover, .theme-pill.on { color: #fff; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+    .theme-pill:hover, .theme-pill.on { color: #fff; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 
-    /* Sections */
-    section { padding: 64px 0; }
+    /* Open Source Manifesto Banner */
+    section { padding: 66px 0; }
+    .oss-banner {
+      border-radius: 22px; padding: 38px 34px;
+      background: linear-gradient(145deg, rgba(48, 209, 88, 0.08), rgba(10, 132, 255, 0.07) 55%, rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(48, 209, 88, 0.28);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    }
+    .oss-top { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 18px; margin-bottom: 28px; }
+    .oss-eyebrow {
+      display: inline-block; font-size: 11px; font-weight: 760; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--green); margin-bottom: 8px;
+    }
+    .oss-top h2 { margin: 0; font-size: clamp(26px, 4vw, 36px); font-weight: 680; letter-spacing: -0.032em; line-height: 1.12; max-width: 620px; }
+    .oss-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .oss-stat {
+      padding: 18px 20px; border-radius: 15px;
+      background: rgba(7, 8, 12, 0.56); border: 1px solid var(--line);
+    }
+    .oss-stat strong { display: block; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; color: var(--fg); margin-bottom: 4px; }
+    .oss-stat span { font-size: 13px; color: var(--fg-dim); line-height: 1.48; display: block; }
+
+    /* Features Grid */
     .sec-head { text-align: center; margin-bottom: 36px; }
-    .sec-head h2 { margin: 0 0 8px; font-size: 30px; font-weight: 640; letter-spacing: -0.03em; }
-    .sec-head p { margin: 0; color: var(--fg-dim); font-size: 15px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .sec-head h2 { margin: 0 0 8px; font-size: 32px; font-weight: 660; letter-spacing: -0.032em; }
+    .sec-head p { margin: 0; color: var(--fg-dim); font-size: 15.5px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
     .card {
       padding: 22px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
       transition: transform 0.2s var(--spring), background 0.16s, border-color 0.16s;
     }
-    .card:hover { transform: translateY(-2px); background: var(--card-hover); border-color: rgba(255, 255, 255, 0.16); }
+    .card:hover { transform: translateY(-2px); background: var(--card-hover); border-color: rgba(255, 255, 255, 0.18); }
     .ic-box {
       width: 36px; height: 36px; border-radius: 10px; margin-bottom: 14px;
       background: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -181,61 +246,80 @@
       color: var(--accent-2); display: grid; place-items: center;
     }
     .ic-box svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .card h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-    .card p { margin: 0; font-size: 13.5px; line-height: 1.52; color: var(--fg-dim); }
+    .card h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 620; display: flex; align-items: center; gap: 8px; }
+    .card p { margin: 0; font-size: 13.5px; line-height: 1.54; color: var(--fg-dim); }
 
-    /* JS Architecture / .fluxmod code block */
+    /* Code / Architecture */
     .code-panel {
-      border-radius: 18px; padding: 24px 26px; background: var(--bg-2); border: 1px solid var(--line);
-      display: grid; grid-template-columns: 1fr 1.15fr; gap: 26px; align-items: center;
+      border-radius: 20px; padding: 26px 28px; background: var(--bg-2); border: 1px solid var(--line);
+      display: grid; grid-template-columns: 1fr 1.15fr; gap: 28px; align-items: center;
     }
-    .code-panel h3 { margin: 0 0 10px; font-size: 20px; font-weight: 640; letter-spacing: -0.02em; }
-    .code-panel p { margin: 0 0 14px; font-size: 14px; line-height: 1.58; color: var(--fg-dim); }
-    .js-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+    .code-panel h3 { margin: 0 0 10px; font-size: 22px; font-weight: 660; letter-spacing: -0.025em; }
+    .code-panel p { margin: 0 0 16px; font-size: 14.2px; line-height: 1.58; color: var(--fg-dim); }
+    .js-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
     .js-tag {
       font-size: 11.5px; font-weight: 560; padding: 4px 10px; border-radius: 999px;
       background: var(--card); border: 1px solid var(--line); color: var(--fg-dim);
     }
+    .code-box { position: relative; }
+    .copy-json {
+      position: absolute; top: 10px; right: 10px;
+      height: 26px; padding: 0 10px; border-radius: 7px; cursor: pointer;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); color: var(--fg-dim);
+      font-size: 11px; font-weight: 560;
+    }
+    .copy-json:hover { color: var(--fg); background: rgba(255, 255, 255, 0.14); }
     pre {
-      margin: 0; padding: 18px; border-radius: 13px; overflow-x: auto;
-      background: #07080c; border: 1px solid var(--line);
-      font: 12.5px/1.6 "SF Mono", ui-monospace, Menlo, monospace; color: #dbe4ff;
+      margin: 0; padding: 18px; border-radius: 14px; overflow-x: auto;
+      background: #06070b; border: 1px solid var(--line);
+      font: 12.5px/1.62 "SF Mono", ui-monospace, Menlo, monospace; color: #dbe4ff;
     }
 
     /* Install Guide */
+    .install-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 18px; }
+    .install-tab {
+      height: 36px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+      background: var(--card); border: 1px solid var(--line); color: var(--fg-dim);
+      font-size: 13px; font-weight: 580; transition: all 0.16s;
+    }
+    .install-tab.on { background: var(--accent); border-color: transparent; color: #fff; }
     .install-box {
       border-radius: 18px; padding: 28px; background: var(--bg-2); border: 1px solid var(--line);
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 22px;
     }
+    .install-box[hidden] { display: none; }
     .step-num {
-      width: 26px; height: 26px; border-radius: 50%; margin-bottom: 10px;
+      width: 28px; height: 28px; border-radius: 50%; margin-bottom: 10px;
       background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-2);
-      font-size: 12.5px; font-weight: 650; display: grid; place-items: center;
+      font-size: 12.5px; font-weight: 680; display: grid; place-items: center;
     }
-    .install-box h4 { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; }
-    .install-box p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg-dim); }
+    .install-box h4 { margin: 0 0 6px; font-size: 15px; font-weight: 620; }
+    .install-box p { margin: 0; font-size: 13.2px; line-height: 1.54; color: var(--fg-dim); }
     code {
       font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: 12px;
       padding: 2px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); color: var(--fg);
+      word-break: break-all;
     }
 
     footer {
-      padding: 28px 0 44px; border-top: 1px solid var(--line);
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-      font-size: 12.5px; color: var(--fg-faint);
+      padding: 32px 0 48px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      font-size: 12.8px; color: var(--fg-faint);
     }
     footer a { color: var(--fg-dim); text-decoration: none; }
     footer a:hover { color: var(--fg); }
+    .foot-links { display: flex; gap: 18px; flex-wrap: wrap; }
     @media (max-width: 780px) {
       .preview-inner, .code-panel { flex-direction: column; grid-template-columns: 1fr; }
       .p-sb { width: 100%; }
-      .nav-links a:not(.nav-dl) { display: none; }
+      .nav-links a:not(.nav-dl):not(.nav-gh) { display: none; }
+      .oss-banner { padding: 26px 20px; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <nav>
+  <nav>
+    <div class="nav-in">
       <a class="brand" href="#">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#282a34"/><stop offset="1" stop-color="#111217"/></linearGradient></defs>
@@ -244,37 +328,50 @@
           <path d="M22 33.5c4.5-3.2 9-3.2 13.5 0s8.2 3.2 11.5 0" fill="none" stroke="#64d2ff" stroke-width="4.4" stroke-linecap="round"/>
         </svg>
         <span>Fray</span>
-        <small>fray.js.org</small>
+        <span class="oss-pill">OPEN SOURCE</span>
       </a>
       <div class="nav-links">
+        <a href="#open-source">Open Source</a>
         <a href="#features">Customization</a>
-        <a href="#architecture">JS Architecture</a>
-        <a href="#install">Run &amp; Install</a>
-        <a class="nav-dl" href="#install">Get Fray</a>
+        <a href="#install">Install</a>
+        <a class="nav-gh" href="https://github.com/coolcoder2211/fray" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.41-2.7 5.38-5.27 5.67.42.36.79 1.07.79 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span id="gh-star-label">GitHub</span>
+        </a>
+        <a class="nav-dl" id="nav-dl-btn" href="https://github.com/coolcoder2211/fray/releases/download/v1.0.0/Fray-1.0.0-arm64.dmg">Download DMG</a>
       </div>
-    </nav>
+    </div>
+  </nav>
 
+  <div class="wrap">
     <header class="hero">
-      <div class="badge"><i></i><span>Open-Source JavaScript &amp; Electron Browser · macOS</span></div>
-      <h1>A JavaScript browser built for extreme customization.</h1>
+      <div class="hero-badges">
+        <div class="badge oss"><i></i><span>100% Open Source · MPL-2.0 License · Zero Telemetry</span></div>
+        <div class="badge"><span>v1.0.0 · Electron + Chromium · macOS Apple Silicon</span></div>
+      </div>
+      <h1>The open-source browser you actually own.</h1>
       <p class="sub">
-        21 full browser skins, 14 animated Canvas backdrops, live browser particle overlays, interactive cursor trails, 11 GPU web shaders, shareable <code>.fluxmod</code> JSON packs, Chrome extensions, and Wali AI (Closed Beta).
+        <strong>No hidden telemetry. No closed-source black boxes. No paywalls.</strong>
+        Fray is a pure JavaScript &amp; Electron browser with 21 full skins, 14 animated Canvas backdrops, live particle FX, 11 GPU shaders, Chrome extensions, built-in GitHub auto-updates, and Wali AI (Closed Beta).
       </p>
       <div class="cta-row">
-        <a class="btn-primary" id="hero-dl-btn" href="#install">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Get Fray for macOS
+        <a class="btn-primary" id="hero-dl-btn" href="https://github.com/coolcoder2211/fray/releases/download/v1.0.0/Fray-1.0.0-arm64.dmg">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Fray for macOS (.dmg)
         </a>
-        <a class="btn-ghost" href="#architecture">Explore JS Engine</a>
+        <a class="btn-ghost" href="https://github.com/coolcoder2211/fray" target="_blank" rel="noopener">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.41-2.7 5.38-5.27 5.67.42.36.79 1.07.79 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          Inspect Source on GitHub
+        </a>
       </div>
       <div class="meta-strip">
-        <span>Pure Vanilla JS · Zero Build Step</span>
-        <span>Electron + Chromium · macOS Apple Silicon</span>
-        <span>MIT Open Source</span>
+        <span>macOS 12+ · Apple Silicon (M1 / M2 / M3 / M4)</span>
+        <span>Fray-1.0.0-arm64.dmg · 109 MB · Tested</span>
+        <button class="sha-btn" id="copy-sha" type="button">Copy Verified SHA-256</button>
       </div>
 
       <div class="preview-shell" id="preview">
-        <div class="preview-inner">
+        <div class="preview-inner" id="preview-inner">
           <div class="p-sb">
             <div class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
             <div class="p-url">flux://home</div>
@@ -284,6 +381,7 @@
             <div class="p-tab"><span class="p-tab-l"><b></b><span>GitHub</span></span></div>
           </div>
           <div class="p-stage">
+            <canvas id="preview-canvas"></canvas>
             <div class="p-clock" id="live-clock">12:00</div>
             <div class="p-search">
               <span>Search web, enter URL, or open Command Palette…</span>
@@ -292,36 +390,68 @@
           </div>
         </div>
       </div>
-      <div class="theme-pills" id="theme-pills">
-        <button class="theme-pill on" data-a="#0a84ff" data-b="#64d2ff" data-rim="0">Obsidian Blue</button>
-        <button class="theme-pill" data-a="#ff2e93" data-b="#00f5d4" data-rim="1">Synthwave '84</button>
-        <button class="theme-pill" data-a="#22c55e" data-b="#4ade80" data-rim="1">Matrix Terminal</button>
-        <button class="theme-pill" data-a="#bd93f9" data-b="#ff79c6" data-rim="1">Dracula Pro</button>
-        <button class="theme-pill" data-a="#88c0d0" data-b="#a3be8c" data-rim="0">Nord Aurora</button>
-        <button class="theme-pill" data-a="#fe8019" data-b="#fabd2f" data-rim="0">Gruvbox Retro</button>
+
+      <div class="p-controls" id="theme-pills">
+        <button class="theme-pill on" data-skin="obsidian" data-a="#0a84ff" data-b="#64d2ff" data-fx="aurora" data-rim="none">Obsidian Blue</button>
+        <button class="theme-pill" data-skin="synthwave" data-a="#ff2e93" data-b="#00f5d4" data-fx="grid" data-rim="neon">Synthwave '84</button>
+        <button class="theme-pill" data-skin="matrix" data-a="#22c55e" data-b="#4ade80" data-fx="matrix" data-rim="neon">Matrix Terminal</button>
+        <button class="theme-pill" data-skin="dracula" data-a="#bd93f9" data-b="#ff79c6" data-fx="stars" data-rim="rgb">Dracula RGB</button>
+        <button class="theme-pill" data-skin="nord" data-a="#88c0d0" data-b="#a3be8c" data-fx="aurora" data-rim="none">Nord Aurora</button>
+        <button class="theme-pill" data-skin="brutal" data-a="#ffffff" data-b="#a1a1aa" data-fx="stars" data-rim="brutal">E-Ink Brutal</button>
+        <button class="theme-pill" id="toggle-layout" type="button">Flip Tabs</button>
       </div>
     </header>
 
+    <section id="open-source">
+      <div class="oss-banner">
+        <div class="oss-top">
+          <div>
+            <span class="oss-eyebrow">100% Open Source · Built in Public</span>
+            <h2>Every single line of Fray is open, auditable, and yours to fork.</h2>
+          </div>
+          <a class="btn-ghost" href="https://github.com/coolcoder2211/fray" target="_blank" rel="noopener">Read the Code →</a>
+        </div>
+        <div class="oss-stats">
+          <div class="oss-stat">
+            <strong>0 Telemetry</strong>
+            <span>No ad-IDs, no behavioral analytics, no silent sync to corporate servers. Your data stays on your Mac.</span>
+          </div>
+          <div class="oss-stat">
+            <strong>MPL-2.0 Licensed</strong>
+            <span>Inspect the security model, fork your own distro, submit PRs, or ship custom mods — free forever.</span>
+          </div>
+          <div class="oss-stat">
+            <strong>Zero Build Step</strong>
+            <span>Written in clean modular Vanilla JavaScript + Electron. Edit a file, launch, and hack your browser live.</span>
+          </div>
+          <div class="oss-stat">
+            <strong>Open Updates</strong>
+            <span>Built-in Auto-Update Framework pulls directly from public GitHub Releases with SHA-256 verification.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="features">
       <div class="sec-head">
-        <h2>Insane levels of customization</h2>
-        <p>Reshape every pixel, border, shader, backdrop, tab style, sound, and cursor in real time.</p>
+        <h2>Crazy levels of customization</h2>
+        <p>Two Fray browsers can look like completely different operating systems.</p>
       </div>
       <div class="grid">
         <div class="card">
           <div class="ic-box"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg></div>
           <h3>21 Full Skins + 1-Click Shuffle</h3>
-          <p>Switch between Synthwave '84, Tokyo Night, Dracula, Nord, Gruvbox, Matcha Zen, E-Ink Brutal, or hit Shuffle and save unlimited custom Looks.</p>
+          <p>Jump between Synthwave '84, Tokyo Night, Dracula, Nord, Gruvbox, Matcha Zen, and E-Ink Brutal — or hit Shuffle and save unlimited custom Looks.</p>
         </div>
         <div class="card">
           <div class="ic-box"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg></div>
           <h3>Chrome Materials &amp; Animated Borders</h3>
-          <p>Choose from 8 surface textures (Ultra Glass, Tech Grid, Carbon, Scanlines, Hologram), 9 tab styles, 7 URL bar styles, and RGB Chroma or Neon frame borders.</p>
+          <p>8 surface textures (Ultra Glass, Tech Grid, Carbon, Scanlines, Hologram), 9 tab styles, 7 URL bar styles, custom brand badges, and RGB/Neon frame borders.</p>
         </div>
         <div class="card">
           <div class="ic-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z"/></svg></div>
           <h3>14 Canvas Backdrops &amp; 11 GPU Shaders</h3>
-          <p>Animated Aurora, Neural Constellation, Warp 3D, Lava Lamp, Hex Grid, Radar, and Matrix canvas backdrops plus CRT, VHS, Bloom, Blueprint, and Force Dark shaders.</p>
+          <p>Animated Aurora, Neural Constellation, Warp 3D, Lava Lamp, Hex Grid, Radar, and Matrix backdrops plus CRT, VHS, Bloom, Blueprint, and Force Dark shaders.</p>
         </div>
         <div class="card">
           <div class="ic-box"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg></div>
@@ -336,7 +466,7 @@
         <div class="card">
           <div class="ic-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09"/></svg></div>
           <h3>Wali AI Agent <span class="beta-mini">CLOSED BETA</span></h3>
-          <p>Experimental full-screen autonomous browser agent with free Ollama support, parallel sub-agent search, voice input, and persistent sessions.</p>
+          <p>Experimental autonomous browser agent supporting free Cloud/Local Ollama, parallel search sub-agents, native macOS voice input, and persistent sessions.</p>
         </div>
       </div>
     </section>
@@ -344,82 +474,251 @@
     <section id="architecture">
       <div class="code-panel">
         <div>
-          <h3>Built in pure JavaScript — hackable via <code>.fluxmod</code></h3>
+          <h3>Share your entire browser as one JSON file</h3>
           <p>
-            Fray runs on Electron, Node.js, and zero-framework modular Vanilla JavaScript. Every visual token, Canvas renderer, CSS shader, sound pack, and layout rule exports to a portable JSON <code>.fluxmod</code> bundle that anyone can share or remix.
+            Because Fray is open-source JavaScript from top to bottom, every color, surface texture, animated border, particle overlay, cursor, sound pack, and custom CSS rule exports cleanly to a shareable <code>.fluxmod</code> file. Click the skin pills above to watch this live config update.
           </p>
           <div class="js-tags">
-            <span class="js-tag">Electron + Node.js</span>
+            <span class="js-tag">Electron 39 + Chromium</span>
             <span class="js-tag">Vanilla ES2024</span>
             <span class="js-tag">HTML5 Canvas 2D</span>
-            <span class="js-tag">Custom CSS Engine</span>
-            <span class="js-tag">.fluxmod JSON Packs</span>
+            <span class="js-tag">Live Shell &amp; Page CSS</span>
+            <span class="js-tag">.fluxmod Packs</span>
           </div>
+          <a class="btn-ghost" href="https://github.com/coolcoder2211/fray/releases" target="_blank" rel="noopener" style="height:40px;font-size:13.5px;padding:0 16px;">Browse All Releases →</a>
         </div>
-        <pre><code>{
-  "name": "Synthwave '84",
-  "config": {
-    "theme": "dark",
-    "accent": "#ff2e93",
-    "accent2": "#00f5d4",
-    "wallpaper": "grid",
-    "tabStyle": "neon",
-    "urlBarStyle": "neon",
-    "borderFx": "rainbow",
-    "chromeMaterial": "scanline",
-    "shellFx": "constellation",
-    "cursorTrail": "sparkle",
-    "shader": "crt"
-  }
-}</code></pre>
+        <div class="code-box">
+          <button class="copy-json" id="copy-json" type="button">Copy JSON</button>
+          <pre><code id="mod-json"></code></pre>
+        </div>
       </div>
     </section>
 
     <section id="install">
       <div class="sec-head">
-        <h2>Run Fray in 30 seconds</h2>
-        <p>Clone and launch directly with Node.js + Electron, or grab a packaged macOS release.</p>
+        <h2>Install Fray in 30 seconds</h2>
+        <p>Grab the verified Apple Silicon Electron DMG or run directly from open-source code.</p>
       </div>
-      <div class="install-box">
+      <div class="install-tabs">
+        <button class="install-tab on" id="tab-dmg" type="button">macOS DMG Installer (109 MB)</button>
+        <button class="install-tab" id="tab-src" type="button">Build From Open Source</button>
+      </div>
+
+      <div class="install-box" id="box-dmg">
         <div>
           <div class="step-num">1</div>
-          <h4>Clone the Repository</h4>
-          <p>Clone Fray from GitHub and enter the project folder:<br><code>git clone https://github.com/&lt;user&gt;/fray-browser.git</code></p>
+          <h4>Download &amp; Open DMG</h4>
+          <p>Download <a href="https://github.com/coolcoder2211/fray/releases/download/v1.0.0/Fray-1.0.0-arm64.dmg" style="color:var(--accent-2)"><code>Fray-1.0.0-arm64.dmg</code></a> (tested on Apple Silicon) and double-click it in Downloads.</p>
         </div>
         <div>
           <div class="step-num">2</div>
-          <h4>Install Dependencies</h4>
-          <p>Install Electron and Node dependencies with one command:<br><code>npm install</code></p>
+          <h4>Drag to Applications</h4>
+          <p>Drag <strong>Fray.app</strong> onto the <strong>Applications</strong> shortcut inside the mounted disk image.</p>
         </div>
         <div>
           <div class="step-num">3</div>
-          <h4>Launch Fray</h4>
-          <p>Start the browser immediately with:<br><code>npm start</code><br>Or open <strong>Fray Studio</strong> (<code>⌥⌘S</code>) to start customizing.</p>
+          <h4>First-Time Open (Unsigned OSS)</h4>
+          <p>Because Fray is a free open-source community build without a paid Apple cert, <strong>Control-click Fray → Open</strong> once, or run <code>xattr -cr /Applications/Fray.app</code>.</p>
+        </div>
+      </div>
+
+      <div class="install-box" id="box-src" hidden>
+        <div>
+          <div class="step-num">1</div>
+          <h4>Clone Open-Source Repo</h4>
+          <p>Clone Fray directly from GitHub:<br><code>git clone https://github.com/coolcoder2211/fray.git &amp;&amp; cd fray</code></p>
+        </div>
+        <div>
+          <div class="step-num">2</div>
+          <h4>Install Electron &amp; Deps</h4>
+          <p>Install dependencies with Node.js:<br><code>npm install</code></p>
+        </div>
+        <div>
+          <div class="step-num">3</div>
+          <h4>Launch or Build DMG</h4>
+          <p>Run immediately with <code>npm start</code>, or package your own macOS DMG with <code>npm run dist:dmg</code>.</p>
         </div>
       </div>
     </section>
 
     <footer>
-      <span>Fray Browser · Open-Source JavaScript &amp; Electron Browser</span>
-      <span>Hosted on <a href="https://js.org" target="_blank" rel="noopener">js.org</a> · fray.js.org</span>
+      <span>Fray Browser v1.0.0 · 100% Open Source (MPL-2.0) · Zero Telemetry</span>
+      <div class="foot-links">
+        <a href="https://github.com/coolcoder2211/fray" target="_blank" rel="noopener">GitHub Source</a>
+        <a href="https://github.com/coolcoder2211/fray/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/coolcoder2211/fray/releases/download/v1.0.0/Fray-1.0.0-arm64.dmg">macOS DMG</a>
+      </div>
     </footer>
   </div>
 
   <script>
+    const DMG_SHA = '68b46a50ede79f5d5a2bebe2f453b29cedff864f003d885e887f27c07e2c4426';
+    const SKIN_CONFIGS = {
+      obsidian: { name: 'Obsidian Blue', theme: 'dark', accent: '#0a84ff', accent2: '#64d2ff', wallpaper: 'aurora', tabStyle: 'pill', borderFx: 'none', shader: 'none' },
+      synthwave: { name: "Synthwave '84", theme: 'dark', accent: '#ff2e93', accent2: '#00f5d4', wallpaper: 'grid', tabStyle: 'neon', borderFx: 'neon', shader: 'crt' },
+      matrix: { name: 'Matrix Terminal', theme: 'dark', accent: '#22c55e', accent2: '#4ade80', wallpaper: 'matrix', tabStyle: 'bracket', borderFx: 'neon', shader: 'matrix' },
+      dracula: { name: 'Dracula RGB', theme: 'dark', accent: '#bd93f9', accent2: '#ff79c6', wallpaper: 'stars', tabStyle: 'glass-pill', borderFx: 'rainbow', shader: 'bloom' },
+      nord: { name: 'Nord Aurora', theme: 'dark', accent: '#88c0d0', accent2: '#a3be8c', wallpaper: 'aurora', tabStyle: 'floating', borderFx: 'none', shader: 'none' },
+      brutal: { name: 'E-Ink Brutal', theme: 'dark', accent: '#ffffff', accent2: '#a1a1aa', wallpaper: 'stars', tabStyle: 'bracket', borderFx: 'brutal', uiRadius: 0 },
+    };
+
+    let activeSkin = 'obsidian';
+    let fxMode = 'aurora';
+    let a1Hex = '#0a84ff';
+    let a2Hex = '#64d2ff';
+
+    const modEl = document.getElementById('mod-json');
+    const renderModJson = () => {
+      const c = SKIN_CONFIGS[activeSkin] || SKIN_CONFIGS.obsidian;
+      modEl.textContent = JSON.stringify({ name: c.name, license: 'MPL-2.0', openSource: true, config: c }, null, 2);
+    };
+    renderModJson();
+
+    document.getElementById('copy-sha').onclick = function () {
+      navigator.clipboard.writeText(DMG_SHA).then(() => {
+        this.textContent = 'SHA-256 Copied!';
+        setTimeout(() => { this.textContent = 'Copy Verified SHA-256'; }, 2200);
+      });
+    };
+    document.getElementById('copy-json').onclick = function () {
+      navigator.clipboard.writeText(modEl.textContent).then(() => {
+        this.textContent = 'Copied!';
+        setTimeout(() => { this.textContent = 'Copy JSON'; }, 1800);
+      });
+    };
+
+    // Install tab switcher
+    const tabDmg = document.getElementById('tab-dmg');
+    const tabSrc = document.getElementById('tab-src');
+    const boxDmg = document.getElementById('box-dmg');
+    const boxSrc = document.getElementById('box-src');
+    tabDmg.onclick = () => { tabDmg.classList.add('on'); tabSrc.classList.remove('on'); boxDmg.hidden = false; boxSrc.hidden = true; };
+    tabSrc.onclick = () => { tabSrc.classList.add('on'); tabDmg.classList.remove('on'); boxSrc.hidden = false; boxDmg.hidden = true; };
+
+    // Live clock
     const tick = () => {
       const now = new Date();
       document.getElementById('live-clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
     };
     tick(); setInterval(tick, 15000);
-    document.querySelectorAll('#theme-pills .theme-pill').forEach((btn) => {
+
+    // Interactive skin switcher
+    const previewEl = document.getElementById('preview');
+    document.querySelectorAll('#theme-pills .theme-pill[data-skin]').forEach((btn) => {
       btn.onclick = () => {
-        document.querySelectorAll('#theme-pills .theme-pill').forEach((x) => x.classList.remove('on'));
+        document.querySelectorAll('#theme-pills .theme-pill[data-skin]').forEach((x) => x.classList.remove('on'));
         btn.classList.add('on');
-        document.documentElement.style.setProperty('--accent', btn.dataset.a);
-        document.documentElement.style.setProperty('--accent-2', btn.dataset.b);
-        document.getElementById('preview').classList.toggle('neon-rim', btn.dataset.rim === '1');
+        activeSkin = btn.dataset.skin;
+        fxMode = btn.dataset.fx || 'aurora';
+        a1Hex = btn.dataset.a;
+        a2Hex = btn.dataset.b;
+        document.documentElement.style.setProperty('--accent', a1Hex);
+        document.documentElement.style.setProperty('--accent-2', a2Hex);
+        previewEl.classList.toggle('neon-rim', btn.dataset.rim === 'neon');
+        previewEl.classList.toggle('rgb-rim', btn.dataset.rim === 'rgb');
+        previewEl.classList.toggle('brutal', btn.dataset.rim === 'brutal');
+        renderModJson();
       };
     });
+    document.getElementById('toggle-layout').onclick = function () {
+      const inner = document.getElementById('preview-inner');
+      const isH = inner.classList.toggle('horiz');
+      this.classList.toggle('on', isH);
+    };
+
+    // Lightweight animated HTML5 Canvas inside the browser preview
+    const canvas = document.getElementById('preview-canvas');
+    const ctx = canvas.getContext('2d');
+    const hexRgb = (h) => {
+      const s = h.replace('#', '');
+      return `${parseInt(s.slice(0, 2), 16)},${parseInt(s.slice(2, 4), 16)},${parseInt(s.slice(4, 6), 16)}`;
+    };
+    const drops = Array.from({ length: 28 }, (_, i) => ({ x: i, y: Math.random() * 340, v: 3 + Math.random() * 4 }));
+    const stars = Array.from({ length: 55 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.4, p: Math.random() * 6.28 }));
+    let lastT = 0;
+    function drawPreview(now) {
+      requestAnimationFrame(drawPreview);
+      if (now - lastT < 36) return;
+      lastT = now;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      const t = now * 0.001;
+      const c1 = hexRgb(a1Hex);
+      const c2 = hexRgb(a2Hex);
+
+      if (fxMode === 'matrix') {
+        ctx.fillStyle = 'rgba(7,10,8,0.18)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.font = '600 12px "SF Mono", ui-monospace, monospace';
+        const step = w / drops.length;
+        for (const d of drops) {
+          d.y += d.v;
+          if (d.y > h + 16) d.y = -10;
+          ctx.fillStyle = `rgba(${c1},0.75)`;
+          ctx.fillText('01FRAY<>'[Math.floor(t * 8 + d.x + d.y) % 8], (d.x + 0.5) * step, d.y);
+        }
+        return;
+      }
+
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(0, 0, w, h);
+
+      if (fxMode === 'grid') {
+        const hor = h * 0.52;
+        const g = ctx.createRadialGradient(w * 0.5, hor, 0, w * 0.5, hor, w * 0.55);
+        g.addColorStop(0, `rgba(${c1},0.34)`);
+        g.addColorStop(0.55, `rgba(${c2},0.10)`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = `rgba(${c1},0.28)`;
+        ctx.lineWidth = 1;
+        for (let i = -10; i <= 10; i++) {
+          ctx.beginPath(); ctx.moveTo(w * 0.5 + i * 24, hor); ctx.lineTo(w * 0.5 + i * 110, h); ctx.stroke();
+        }
+        const sh = (t * 0.45) % 1;
+        for (let i = 0; i < 10; i++) {
+          const p = (i + sh) / 10;
+          const y = hor + Math.pow(p, 2) * (h - hor);
+          ctx.strokeStyle = `rgba(${c2},${(0.32 * p).toFixed(2)})`;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+      } else if (fxMode === 'stars') {
+        for (const s of stars) {
+          const al = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(t * 1.4 + s.p));
+          ctx.fillStyle = `rgba(${c2},${al.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        for (let b = 0; b < 2; b++) {
+          ctx.beginPath();
+          const by = h * (0.34 + b * 0.16);
+          for (let x = 0; x <= w + 24; x += 24) {
+            const y = by + Math.sin(x * 0.006 + t * (0.5 - b * 0.2) + b) * 34;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.lineTo(w + 24, h); ctx.lineTo(0, h); ctx.closePath();
+          const g = ctx.createLinearGradient(0, by - 40, 0, h);
+          g.addColorStop(0, `rgba(${b ? c2 : c1},0.26)`);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.fill();
+        }
+      }
+    }
+    requestAnimationFrame(drawPreview);
+
+    // Optional live GitHub star counter
+    fetch('https://api.github.com/repos/coolcoder2211/fray')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j && typeof j.stargazers_count === 'number') {
+          document.getElementById('gh-star-label').textContent = j.stargazers_count > 0 ? `GitHub · ${j.stargazers_count}★` : 'Star on GitHub';
+        }
+      })
+      .catch(() => {});
   </script>
 </body>
 </html>
