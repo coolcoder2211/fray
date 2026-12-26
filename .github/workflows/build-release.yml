@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies and build macOS DMG
         run: |
           npm ci
-          npm run dist:dmg
+          npm run dist:dmg -- --publish never
 
       - name: Verify DMG and compute SHA-256
         run: |
