@@ -1,0 +1,72 @@
+name: Build & Release macOS DMG
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-dmg:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Unpack latest Fray open-source tree
+        run: |
+          if [ -f fray-src.tar.gz ]; then
+            tar -xzf fray-src.tar.gz
+            rm -f fray-src.tar.gz
+            git config user.name "Fray Release Bot"
+            git config user.email "release@fraybrowser.github.io"
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "Sync latest Fray v1.0.0 open-source tree [skip ci]"
+              git push origin HEAD:main
+            fi
+          fi
+
+      - name: Install dependencies and build macOS DMG
+        run: |
+          npm ci
+          npm run dist:dmg
+
+      - name: Verify DMG and compute SHA-256
+        run: |
+          FOUND=$(ls dist/*.dmg | head -n 1)
+          test -f "$FOUND"
+          if [ "$FOUND" != "dist/Fray-1.0.0-arm64.dmg" ]; then
+            cp "$FOUND" dist/Fray-1.0.0-arm64.dmg
+          fi
+          hdiutil verify dist/Fray-1.0.0-arm64.dmg
+          SHA=$(shasum -a 256 dist/Fray-1.0.0-arm64.dmg | awk '{print $1}')
+          SIZE_MB=$(du -m dist/Fray-1.0.0-arm64.dmg | awk '{print $1}')
+          echo "DMG_SHA256=$SHA" | tee -a "$GITHUB_ENV"
+          echo "DMG_SIZE_MB=$SIZE_MB" | tee -a "$GITHUB_ENV"
+
+      - name: Publish GitHub Release v1.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="Fray Browser v1.0.0 for macOS (Apple Silicon arm64)
+
+          - **File:** \`Fray-1.0.0-arm64.dmg\` (${DMG_SIZE_MB} MB)
+          - **SHA-256:** \`${DMG_SHA256}\`
+          - **License:** MPL-2.0 (100% Open Source)
+          - **First-Time Open (unsigned open-source build):** Control-click \`Fray.app\` → **Open**, or run \`xattr -cr /Applications/Fray.app\`."
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release edit v1.0.0 --title "Fray v1.0.0 (macOS Apple Silicon)" --notes "$NOTES"
+            gh release upload v1.0.0 dist/Fray-1.0.0-arm64.dmg --clobber
+          else
+            gh release create v1.0.0 dist/Fray-1.0.0-arm64.dmg --title "Fray v1.0.0 (macOS Apple Silicon)" --notes "$NOTES" --latest
+          fi
