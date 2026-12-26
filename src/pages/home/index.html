@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Fray</title>
+  <link rel="stylesheet" href="flux://shared/theme.css" />
+  <link rel="stylesheet" href="flux://home/home.css" />
+  <style id="home-custom-css"></style>
+</head>
+<body>
+  <div id="bg"></div>
+  <video id="bg-video" autoplay muted loop playsinline hidden></video>
+  <canvas id="bg-canvas" hidden></canvas>
+  <div id="bg-dim"></div>
+  <div id="bg-pattern"></div>
+  <div id="bg-vignette"></div>
+  <div id="bg-grain"></div>
+
+  <header class="top-bar" id="top-bar">
+    <button class="shield-pill" id="btn-shield-pill" title="Fray Shield — Privacy & Ad Blocking">
+      <svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.8c0 4.6 3.2 8.8 7.5 9.9 4.3-1.1 7.5-5.3 7.5-9.9V6L12 3Z"/></svg>
+      <span id="shield-pill-text">Shield</span>
+    </button>
+    <div class="grow"></div>
+    <nav class="top-actions" aria-label="Quick panels">
+      <button class="ghost-btn" id="btn-ext-open" title="Chrome Extensions">
+        <svg viewBox="0 0 24 24"><path d="M14.5 4.5a2 2 0 0 1 2 2V8h1.5a2 2 0 0 1 2 2v3.2a1.8 1.8 0 0 0 0 3.6V19a2 2 0 0 1-2 2h-3.2a1.8 1.8 0 0 0-3.6 0H8a2 2 0 0 1-2-2v-3.5H4.5a2 2 0 0 1 0-4H6V8a2 2 0 0 1 2-2h4.5V4.5a2 2 0 0 1 2 0Z"/></svg>
+        <span>Extensions</span>
+        <b id="ext-badge" class="pill-count" hidden>0</b>
+      </button>
+      <button class="ghost-btn" id="btn-music-open" title="Music Player">
+        <svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+        <span>Music</span>
+      </button>
+      <button class="ghost-btn" id="btn-ai-open" title="Assistant Sidebar">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg>
+        <span>Assistant</span>
+      </button>
+      <button class="ghost-btn" id="btn-customize" title="Customize Homescreen">
+        <svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+        <span>Customize</span>
+      </button>
+      <button class="ghost-btn" id="btn-settings" title="Fray Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Subtle corner trigger when Top Bar is Hidden -->
+  <button id="corner-customize" class="corner-cust" hidden title="Customize Homescreen">
+    <svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+  </button>
+
+  <main id="stage">
+    <div id="hero-col" class="hero-col">
+      <section id="sec-clock" class="hero">
+        <div id="clock" title="Click to switch 12-hour / 24-hour clock">12:00</div>
+        <svg id="clock-analog" class="clock-analog" viewBox="0 0 120 120" hidden title="Click to switch clock style">
+          <circle class="ca-ring" cx="60" cy="60" r="54" />
+          <g class="ca-ticks" id="ca-ticks"></g>
+          <line class="ca-hand ca-hr" id="ca-hr" x1="60" y1="60" x2="60" y2="30" />
+          <line class="ca-hand ca-min" id="ca-min" x1="60" y1="60" x2="60" y2="18" />
+          <line class="ca-hand ca-sec" id="ca-sec" x1="60" y1="68" x2="60" y2="16" />
+          <circle class="ca-dot" cx="60" cy="60" r="3.2" />
+        </svg>
+        <div id="greeting">Good evening</div>
+      </section>
+
+      <section id="sec-search" class="search-wrap">
+        <div class="search-box">
+          <span class="term-prompt" aria-hidden="true">&gt;_</span>
+          <svg class="search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search-in" placeholder="Search the web or enter address" autocomplete="off" spellcheck="false" />
+          <button type="button" id="search-clear" class="search-clear" hidden aria-label="Clear search">
+            <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+          </button>
+          <kbd id="search-kbd" class="kbd-hint" title="Press / to focus search">/</kbd>
+          <button type="button" id="engine-pill" class="engine-pill" title="Switch search engine">
+            <span id="engine-pill-label">Google</span>
+            <svg viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg>
+          </button>
+        </div>
+        <div id="engine-menu" class="engine-menu" hidden></div>
+        <div id="suggest-list" hidden></div>
+      </section>
+
+      <section id="sec-shortcuts" class="shortcuts"></section>
+    </div>
+
+    <section id="bento" class="bento"></section>
+  </main>
+
+  <div id="home-modal-wrap" hidden><div id="home-modal"></div></div>
+  <div id="drawer-backdrop" hidden></div>
+
+  <!-- Tabbed Homescreen Customizer Studio -->
+  <aside id="drawer" hidden>
+    <div class="drawer-head">
+      <div>
+        <h3>Homescreen Studio</h3>
+        <p class="drawer-sub">Make Fray look like a completely different browser</p>
+      </div>
+      <div class="drawer-head-acts">
+        <button id="btn-randomize" class="d-btn sm" title="Randomize every homescreen setting">Surprise Me</button>
+        <button id="drawer-close" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-tabs" id="drawer-tabs">
+      <button type="button" class="on" data-tab="presets">Presets</button>
+      <button type="button" data-tab="layout">Layout</button>
+      <button type="button" data-tab="tabbar">Tab Bar</button>
+      <button type="button" data-tab="style">Style</button>
+      <button type="button" data-tab="backdrop">Backdrop</button>
+      <button type="button" data-tab="widgets">Widgets</button>
+    </div>
+
+    <div class="drawer-body" id="drawer-body">
+      <!-- TAB 1: 1-CLICK COMPLETE PRESETS -->
+      <div class="d-pane" data-pane="presets">
+        <div class="d-group ai-theme-group">
+          <label class="sec-label">AI Theme Architect</label>
+          <div class="wp-custom-row">
+            <input id="ai-theme-in" class="field" placeholder="Try: Spider-Man, Apple glass, pink sidebar & black bg…" />
+            <button type="button" id="ai-theme-go" class="d-btn primary">Generate</button>
+          </div>
+          <div class="ai-home-chips" id="ai-home-chips">
+            <button type="button" data-q="Apple Liquid Glass">Apple Glass</button>
+            <button type="button" data-q="Spider-Man">Spider-Man</button>
+            <button type="button" data-q="Pink sidebar and black background">Pink &amp; Black</button>
+            <button type="button" data-q="Frutiger Aero 2007">Frutiger Aero</button>
+            <button type="button" data-q="Make the tab bar horizontal">Top Tabs</button>
+          </div>
+          <div id="ai-theme-status" class="ai-home-status" hidden>
+            <span id="ai-theme-summary"></span>
+            <div style="display:flex;gap:4px;flex-shrink:0">
+              <button type="button" id="ai-theme-var" class="d-btn sm">Variation</button>
+              <button type="button" id="ai-theme-undo" class="d-btn sm">Undo</button>
+            </div>
+          </div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Complete Homescreen Transformations</label>
+          <div id="preset-grid" class="preset-grid"></div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Appearance &amp; Accent</label>
+          <div class="seg-row" id="theme-seg">
+            <button type="button" data-theme="dark">Dark</button>
+            <button type="button" data-theme="light">Light</button>
+            <button type="button" data-theme="system">Auto</button>
+          </div>
+          <div id="accent-row" class="accent-row"></div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Theme JSON &amp; Reset</label>
+          <div class="wp-custom-row">
+            <button type="button" id="btn-export-home" class="d-btn" style="flex:1">Copy Theme JSON</button>
+            <button type="button" id="btn-import-home" class="d-btn" style="flex:1">Paste Theme…</button>
+          </div>
+          <button type="button" id="btn-reset-home" class="d-btn danger" style="width:100%">Reset Homescreen to Default</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: LAYOUT, CLOCK & SEARCH ARCHITECTURE -->
+      <div class="d-pane" data-pane="layout" hidden>
+        <div class="d-group">
+          <label class="sec-label">Page Architecture</label>
+          <div class="choice-grid two" id="layout-grid"></div>
+          <label class="sec-label" style="margin-top:4px">Spacing &amp; Widget Columns</label>
+          <div class="seg-row" id="spacing-seg">
+            <button type="button" data-v="tight">Tight</button>
+            <button type="button" data-v="normal">Normal</button>
+            <button type="button" data-v="spacious">Spacious</button>
+          </div>
+          <div class="choice-grid four" id="bento-cols-grid"></div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Top Bar Visibility</label>
+          <div class="seg-row" id="topbar-seg">
+            <button type="button" data-v="visible">Visible</button>
+            <button type="button" data-v="hover">Auto-Hide</button>
+            <button type="button" data-v="hidden">Hidden</button>
+          </div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Clock &amp; Hero</label>
+          <div class="choice-grid three" id="clock-style-grid"></div>
+          <div class="slider-row">
+            <span>Clock Size</span>
+            <input id="clock-scale-range" type="range" min="60" max="175" step="5" />
+            <b id="clock-scale-val" class="slider-val">100%</b>
+          </div>
+          <label class="toggle-row">
+            <span>24-hour clock</span>
+            <input id="clock24-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Show seconds</span>
+            <input id="clocksec-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Gradient clock text</span>
+            <input id="clockgrad-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Show greeting &amp; date</span>
+            <input id="showgreet-cb" type="checkbox" class="switch" />
+          </label>
+          <input id="name-in" class="field" placeholder="Your name (optional)" />
+          <input id="greeting-in" class="field" placeholder="Custom headline / mantra (optional)" />
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Search Bar</label>
+          <div class="choice-grid three" id="search-style-grid"></div>
+          <div class="slider-row">
+            <span>Search Width</span>
+            <input id="search-width-range" type="range" min="360" max="840" step="20" />
+            <b id="search-width-val" class="slider-val">600px</b>
+          </div>
+          <input id="search-ph-in" class="field" placeholder="Custom search placeholder…" />
+          <select id="engine-sel" class="field"></select>
+        </div>
+      </div>
+
+      <!-- TAB 2.5: TAB BAR & SIDEBAR CUSTOMIZATION -->
+      <div class="d-pane" data-pane="tabbar" hidden>
+        <div class="d-group">
+          <label class="sec-label">Tab Bar Orientation</label>
+          <div class="seg-row two" id="tb-layout-seg">
+            <button type="button" data-v="vertical">Vertical Sidebar</button>
+            <button type="button" data-v="horizontal">Horizontal Top</button>
+          </div>
+          <label class="sec-label" style="margin-top:4px">Sidebar Side &amp; Density</label>
+          <div class="seg-row two" id="tb-side-seg">
+            <button type="button" data-v="left">Left Side</button>
+            <button type="button" data-v="right">Right Side</button>
+          </div>
+          <div class="seg-row" id="tb-density-seg">
+            <button type="button" data-v="compact">Slim</button>
+            <button type="button" data-v="default">Default</button>
+            <button type="button" data-v="cozy">Cozy</button>
+          </div>
+          <div class="slider-row">
+            <span>Sidebar Width</span>
+            <input id="tb-width-range" type="range" min="196" max="360" step="4" />
+            <b id="tb-width-val" class="slider-val">256px</b>
+          </div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Active Tab &amp; URL Bar Style</label>
+          <div class="choice-grid three" id="tb-style-grid"></div>
+          <label class="sec-label" style="margin-top:4px">Address Bar Surface</label>
+          <div class="choice-grid two" id="tb-url-grid"></div>
+          <div class="slider-row">
+            <span>Tab Roundness</span>
+            <input id="tb-rad-range" type="range" min="0" max="18" step="1" />
+            <b id="tb-rad-val" class="slider-val">10px</b>
+          </div>
+          <div class="slider-row">
+            <span>Tab Accent Glow</span>
+            <input id="tb-glow-range" type="range" min="0" max="100" step="5" />
+            <b id="tb-glow-val" class="slider-val">0%</b>
+          </div>
+          <label class="toggle-row">
+            <span>Center URL bar text</span>
+            <input id="tb-url-center-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Always show full URL</span>
+            <input id="tb-url-full-cb" type="checkbox" class="switch" />
+          </label>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Tab Bar Backdrop &amp; Gradient</label>
+          <div class="choice-grid four" id="tb-grad-grid"></div>
+          <div class="grad-pick-row">
+            <label class="color-pill"><input type="color" id="tb-grad-a" /><span>Start</span></label>
+            <label class="color-pill"><input type="color" id="tb-grad-b" /><span>End</span></label>
+            <button type="button" id="tb-use-grad" class="d-btn">Apply</button>
+          </div>
+          <div class="slider-row">
+            <span>Gradient Angle</span>
+            <input id="tb-grad-ang" type="range" min="0" max="360" step="5" />
+            <b id="tb-grad-ang-val" class="slider-val">155°</b>
+          </div>
+          <div class="slider-row">
+            <span>Gradient Strength</span>
+            <input id="tb-grad-str" type="range" min="20" max="100" step="5" />
+            <b id="tb-grad-str-val" class="slider-val">90%</b>
+          </div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Tab Bar Elements &amp; Chrome</label>
+          <label class="toggle-row">
+            <span>Show tab favicons</span>
+            <input id="tb-fav-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Show tab titles (off = icon rail)</span>
+            <input id="tb-titles-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Always show tab close button</span>
+            <input id="tb-close-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Auto-hide sidebar (Compact)</span>
+            <input id="tb-compact-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Show bookmarks bar</span>
+            <input id="tb-bm-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Translucent glass window</span>
+            <input id="tb-glass-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Subtle anodized grain</span>
+            <input id="tb-grain-cb" type="checkbox" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <span>Floating web page frame</span>
+            <input id="tb-float-cb" type="checkbox" class="switch" />
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 3: MATERIAL, TYPOGRAPHY, SHORTCUTS & CUSTOM CSS -->
+      <div class="d-pane" data-pane="style" hidden>
+        <div class="d-group">
+          <label class="sec-label">Card Material</label>
+          <div class="choice-grid three" id="card-style-grid"></div>
+          <div class="slider-row">
+            <span>Corner Radius</span>
+            <input id="card-rad-range" type="range" min="0" max="32" step="1" />
+            <b id="card-rad-val" class="slider-val">17px</b>
+          </div>
+          <div class="slider-row">
+            <span>Card Opacity</span>
+            <input id="card-op-range" type="range" min="0" max="100" step="2" />
+            <b id="card-op-val" class="slider-val">72%</b>
+          </div>
+          <div class="grad-pick-row" style="margin-top:4px">
+            <label class="color-pill"><input type="color" id="home-txt-col" /><span>Text</span></label>
+            <label class="color-pill"><input type="color" id="home-card-col" /><span>Surface</span></label>
+            <button type="button" id="btn-clear-cols" class="d-btn">Reset</button>
+          </div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Typography</label>
+          <div class="choice-grid three" id="font-grid"></div>
+          <input id="custom-font-in" class="field" placeholder="Custom installed font name…" />
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Shortcuts Dock Style</label>
+          <div class="choice-grid three" id="sc-style-grid"></div>
+          <div class="seg-row" id="sc-size-seg">
+            <button type="button" data-v="sm">Small</button>
+            <button type="button" data-v="md">Medium</button>
+            <button type="button" data-v="lg">Large</button>
+          </div>
+          <label class="sec-label" style="margin-top:4px">Hover Animation</label>
+          <div class="choice-grid three" id="sc-hover-grid"></div>
+          <label class="toggle-row">
+            <span>Show shortcut labels</span>
+            <input id="sc-labels-cb" type="checkbox" class="switch" />
+          </label>
+          <button type="button" id="btn-reset-shortcuts" class="d-btn" style="width:100%">Restore Default Shortcuts</button>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Live Homescreen Custom CSS</label>
+          <textarea id="home-css-in" class="field mono-ta" placeholder="/* Example: #clock { letter-spacing: 0.2em; } */"></textarea>
+        </div>
+      </div>
+
+      <!-- TAB 4: BACKDROP, GRADIENT BUILDER & EFFECTS -->
+      <div class="d-pane" data-pane="backdrop" hidden>
+        <div class="d-group">
+          <label class="sec-label">Animated Backdrops</label>
+          <div id="wp-anim-grid" class="wp-grid"></div>
+          <label class="sec-label">Studio Backdrops</label>
+          <div id="wp-static-grid" class="wp-grid"></div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Custom 2-Color Gradient</label>
+          <div class="grad-pick-row">
+            <label class="color-pill"><input type="color" id="bg-col-a" /><span>Color A</span></label>
+            <label class="color-pill"><input type="color" id="bg-col-b" /><span>Color B</span></label>
+            <button type="button" id="btn-use-grad" class="d-btn">Apply</button>
+          </div>
+          <div class="slider-row">
+            <span>Angle</span>
+            <input id="bg-angle-range" type="range" min="0" max="360" step="5" />
+            <b id="bg-angle-val" class="slider-val">145°</b>
+          </div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Custom Image or Video</label>
+          <div class="wp-custom-row">
+            <input id="wp-url" class="field" placeholder="Wallpaper URL…" />
+            <button type="button" id="wp-pick" class="d-btn" title="Choose image from Mac">Image…</button>
+          </div>
+          <div class="wp-custom-row">
+            <button type="button" id="wp-video-pick" class="d-btn" style="flex:1">Choose Video Wallpaper…</button>
+            <button type="button" id="wp-video-clear" class="d-btn" hidden>Clear</button>
+          </div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Atmosphere &amp; Post-Processing</label>
+          <div class="slider-row">
+            <span>Dimming</span>
+            <input id="dim-range" type="range" min="0" max="0.85" step="0.05" />
+            <b id="dim-val" class="slider-val">15%</b>
+          </div>
+          <div class="slider-row">
+            <span>Blur</span>
+            <input id="blur-range" type="range" min="0" max="28" step="1" />
+            <b id="blur-val" class="slider-val">0px</b>
+          </div>
+          <div class="slider-row">
+            <span>Vignette</span>
+            <input id="vig-range" type="range" min="0" max="0.85" step="0.05" />
+            <b id="vig-val" class="slider-val">0%</b>
+          </div>
+          <div class="slider-row">
+            <span>Hue Shift</span>
+            <input id="hue-range" type="range" min="0" max="360" step="5" />
+            <b id="hue-val" class="slider-val">0°</b>
+          </div>
+          <div class="slider-row">
+            <span>Saturation</span>
+            <input id="sat-range" type="range" min="0" max="200" step="5" />
+            <b id="sat-val" class="slider-val">100%</b>
+          </div>
+          <label class="sec-label" style="margin-top:4px">Geometric Pattern Overlay</label>
+          <div class="choice-grid three" id="pattern-grid"></div>
+          <label class="toggle-row">
+            <span>Subtle film grain</span>
+            <input id="grain-cb" type="checkbox" class="switch" />
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 5: WIDGETS -->
+      <div class="d-pane" data-pane="widgets" hidden>
+        <div class="d-group">
+          <label class="sec-label">Visible Widgets (Mix &amp; Match)</label>
+          <div id="widget-toggles" class="toggles"></div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Weather Location</label>
+          <input id="city-in" class="field" placeholder="Weather city (e.g. San Francisco)" />
+          <div class="seg-row two" id="units-seg">
+            <button type="button" data-v="celsius">°C Celsius</button>
+            <button type="button" data-v="fahrenheit">°F Fahrenheit</button>
+          </div>
+        </div>
+        <div class="d-group">
+          <label class="sec-label">Full Browser Settings</label>
+          <button type="button" id="btn-open-studio" class="d-btn" style="width:100%">Open Sidebar &amp; Browser Settings</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="flux://home/bg.js"></script>
+  <script src="flux://home/home.js"></script>
+</body>
+</html>

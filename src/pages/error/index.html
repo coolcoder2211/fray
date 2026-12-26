@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Page unavailable — Fray</title>
+  <link rel="stylesheet" href="flux://shared/theme.css" />
+  <style>
+    :root {
+      --spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --specular: rgba(255, 255, 255, 0.08);
+    }
+    body.light { --specular: rgba(255, 255, 255, 0.85); }
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 24px;
+      background: radial-gradient(65% 45% at 50% 0%, rgba(255, 255, 255, 0.035), transparent 70%), var(--bg);
+    }
+    body.light {
+      background: radial-gradient(65% 45% at 50% 0%, rgba(255, 255, 255, 0.85), transparent 70%), var(--bg);
+    }
+    .card {
+      width: min(468px, 100%);
+      padding: 30px 30px 26px;
+      border-radius: 20px;
+      background: var(--bg-2);
+      box-shadow: inset 0 1px 0 var(--specular), 0 0 0 1px var(--line), var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      animation: cardIn .28s var(--spring);
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+    }
+    .head-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: block;
+    }
+    .code-pill {
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: var(--control);
+      border: 1px solid var(--line);
+      font: 540 11px/1.2 ui-monospace, "SF Mono", Menlo, monospace;
+      color: var(--fg-faint);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 620;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+    p {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--fg-dim);
+      word-break: break-word;
+    }
+    .url-box {
+      width: 100%;
+      padding: 9px 11px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      background: var(--control);
+      border: 1px solid var(--line);
+      font: 450 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+      color: var(--fg-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .actions {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      height: 34px;
+      padding: 0 15px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 550;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--control);
+      border: 1px solid var(--line);
+      color: var(--fg);
+      transition: background .15s, filter .15s;
+    }
+    .btn:hover { background: var(--control-hover); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.ghost {
+      margin-left: auto;
+      color: var(--fg-dim);
+    }
+    .btn svg {
+      width: 13.5px;
+      height: 13.5px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="head-row">
+      <svg class="mark" viewBox="0 0 64 64"><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#28282c"/><stop offset="1" stop-color="#141417"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#eg)" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/><path d="M22 46V24.5C22 19.5 25.5 17 30.5 17H43" fill="none" stroke="#f5f5f7" stroke-width="5.2" stroke-linecap="round"/><path d="M22 33.5c4.5-3.2 9-3.2 13.5 0s8.2 3.2 11.5 0" fill="none" stroke="#a1a1aa" stroke-width="4.4" stroke-linecap="round"/></svg>
+      <span class="code-pill" id="code">ERR_CONNECTION_FAILED</span>
+    </div>
+    <h1 id="title">This page couldn’t be loaded</h1>
+    <p id="msg">Check your internet connection or verify the address and try again.</p>
+    <div class="url-box" id="url-box" hidden></div>
+    <div class="actions">
+      <button class="btn primary" id="btn-retry">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0 2 5.3M20 4v7h-7"/></svg>
+        <span>Try Again</span>
+      </button>
+      <button class="btn" id="btn-back">Go Back</button>
+      <button class="btn ghost" id="btn-alt">Go Home</button>
+    </div>
+  </div>
+  <script>
+    (async () => {
+      if (window.flux?.getSettings) {
+        const apply = (s) => {
+          const sysLight = matchMedia('(prefers-color-scheme: light)').matches;
+          document.body.classList.toggle('light', s.theme === 'light' || (s.theme === 'system' && sysLight));
+          document.documentElement.style.setProperty('--accent', s.accent || '#0a84ff');
+        };
+        try {
+          apply(await window.flux.getSettings());
+          window.flux.onSettings?.(apply);
+        } catch {}
+      } else if (matchMedia('(prefers-color-scheme: light)').matches) {
+        document.body.classList.add('light');
+      }
+
+      const q = new URLSearchParams(location.search);
+      const url = q.get('url') || '';
+      const rawCode = (q.get('code') || 'ERR_CONNECTION_FAILED').toUpperCase();
+      const desc = q.get('desc') || '';
+
+      document.getElementById('code').textContent = rawCode;
+      if (url) {
+        const box = document.getElementById('url-box');
+        box.textContent = url;
+        box.hidden = false;
+      }
+
+      const titleEl = document.getElementById('title');
+      const msgEl = document.getElementById('msg');
+      if (rawCode.includes('INTERNET_DISCONNECTED') || rawCode.includes('NETWORK_CHANGED')) {
+        titleEl.textContent = 'You appear to be offline';
+        msgEl.textContent = 'Fray can’t reach the network right now. Check your Wi-Fi or Ethernet connection and try again.';
+      } else if (rawCode.includes('NAME_NOT_RESOLVED')) {
+        titleEl.textContent = 'Server address not found';
+        msgEl.textContent = 'The domain name couldn’t be resolved. Check the address for typos or verify your DNS settings.';
+      } else if (rawCode.includes('TIMED_OUT')) {
+        titleEl.textContent = 'Connection timed out';
+        msgEl.textContent = 'The server took too long to respond. It may be temporarily overloaded or unreachable.';
+      } else if (rawCode.includes('CONNECTION_REFUSED')) {
+        titleEl.textContent = 'Connection refused';
+        msgEl.textContent = 'The host actively rejected the connection. If this is a local server, verify it is running.';
+      } else if (rawCode.includes('CERT') || rawCode.includes('SSL')) {
+        titleEl.textContent = 'Connection is not secure';
+        msgEl.textContent = 'The server presented an invalid or expired TLS certificate, so Fray stopped loading to protect your data.';
+      } else if (desc) {
+        msgEl.textContent = desc;
+      }
+
+      const retry = () => {
+        if (url) location.href = url;
+        else history.back();
+      };
+      document.getElementById('btn-retry').onclick = retry;
+      document.getElementById('btn-back').onclick = () => {
+        if (history.length > 1) history.back();
+        else if (window.flux?.command) window.flux.command('navigate', 'flux://home');
+        else location.href = 'flux://home';
+      };
+
+      const altBtn = document.getElementById('btn-alt');
+      if (/^https?:\/\//i.test(url)) {
+        altBtn.textContent = 'Cached Copy';
+        altBtn.title = 'Check Internet Archive Wayback Machine';
+        altBtn.onclick = () => {
+          location.href = `https://web.archive.org/web/*/${url}`;
+        };
+      } else {
+        altBtn.onclick = () => {
+          if (window.flux?.command) window.flux.command('navigate', 'flux://home');
+          else location.href = 'flux://home';
+        };
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'r') retry();
+      });
+    })();
+  </script>
+</body>
+</html>

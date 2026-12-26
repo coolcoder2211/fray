@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src * data: blob: file: flux:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src *; media-src * file: data: blob:;" />
+  <title>Fray</title>
+  <link rel="stylesheet" href="shell.css" />
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="sb-head drag">
+        <div class="traffic-space"></div>
+        <div class="nav-btns no-drag">
+          <button class="ib" id="btn-back" data-tip="Back (⌘[)"></button>
+          <button class="ib" id="btn-forward" data-tip="Forward (⌘])"></button>
+          <button class="ib" id="btn-reload" data-tip="Reload (⌘R)"></button>
+          <button class="ib" id="btn-home" data-tip="Home (⌘⇧H)"></button>
+        </div>
+        <div class="grow"></div>
+        <button class="ib no-drag" id="btn-compact" data-tip="Compact mode (⌘S)"></button>
+      </div>
+
+      <div id="urlbar" class="no-drag" title="Search or enter address (⌘L)">
+        <button class="url-icon" id="url-icon" data-tip="Site information & permissions"></button>
+        <span id="url-text">Search or enter address</span>
+        <button class="zoom-pill" id="btn-cws-install" hidden data-tip="Install this Chrome extension in Fray">Install</button>
+        <button class="zoom-pill" id="btn-open-ext" hidden data-tip="Open this page in your system browser (Safari / Chrome)">Open External</button>
+        <button class="zoom-pill" id="btn-zoom" hidden data-tip="Reset zoom (⌘0)"></button>
+        <div id="pinned-exts"></div>
+        <button class="ib xs" id="btn-media-hub" hidden data-tip="Live Media Controls Hub"></button>
+        <button class="ib xs" id="btn-ext" hidden data-tip="Extensions"></button>
+        <button class="ib xs" id="btn-key" hidden data-tip="Autofill saved password"></button>
+        <button class="ib xs url-copy" id="btn-copy" hidden data-tip="Copy URL (⌘⇧C)"></button>
+        <button class="ib xs" id="btn-shield" data-tip="Fray Shield"></button>
+        <button class="ib xs" id="btn-reader" data-tip="Reader mode (⌥⌘R)"></button>
+        <button class="ib xs" id="btn-star" data-tip="Bookmark (⌘D)"></button>
+      </div>
+
+      <div id="ext-widget" class="no-drag" aria-label="Extensions widget"></div>
+
+      <div id="essentials"></div>
+
+      <div id="ws-title" class="no-drag">
+        <span id="ws-title-icon"></span>
+        <span id="ws-title-name"></span>
+        <span id="ws-tab-count" class="ws-count" hidden>0</span>
+        <div class="grow"></div>
+        <button class="ib xs" id="btn-new-group" data-tip="New Tab Group (⌥⌘G)"></button>
+        <button class="ib xs" id="btn-tab-filter" data-tip="Filter tabs"></button>
+        <button class="ib xs" id="btn-ws-menu" data-tip="Workspace options"></button>
+      </div>
+
+      <div id="tab-filter-wrap" class="no-drag" hidden>
+        <span id="tab-filter-ic"></span>
+        <input id="tab-filter-in" placeholder="Filter tabs…" autocomplete="off" spellcheck="false" />
+        <button class="ib xs" id="tab-filter-close" data-tip="Close filter"></button>
+      </div>
+
+      <div id="tabs-scroll">
+        <div id="pinned-tabs" class="tab-zone" data-zone="pinned"></div>
+        <div class="tabs-divider" id="tabs-divider"><span class="line"></span><button id="btn-clear-tabs">Clear</button></div>
+        <div class="new-tab-row">
+          <button id="new-tab-btn"><span class="nt-icon"></span><span>New Tab</span><kbd>⌘T</kbd></button>
+          <button id="btn-add-group-inline" data-tip="New Tab Group (⌥⌘G)"><span class="ng-icon"></span></button>
+        </div>
+        <button class="ib xs" id="btn-new-group-h" data-tip="New Tab Group (⌥⌘G)"></button>
+        <div id="tab-list" class="tab-zone" data-zone="normal"></div>
+        <div id="tabs-empty-drop" class="tab-zone" data-zone="normal-end"></div>
+      </div>
+
+      <div id="mini-player" hidden></div>
+
+      <div id="ws-bar" class="no-drag">
+        <div id="ws-switcher"></div>
+      </div>
+
+      <div class="horiz-row-break"></div>
+
+      <div class="sb-foot">
+        <button class="ib foot-pill" id="btn-profile" data-tip="Profiles"></button>
+        <button class="ib foot-pill" id="btn-menu" data-tip="Control Center"></button>
+        <button class="ib foot-pill" id="btn-layout" data-tip="Switch Vertical / Horizontal Tabs"></button>
+        <div class="grow"></div>
+        <div class="sb-foot-tools">
+          <button class="ib" id="btn-music" data-tip="Music & Ambience"></button>
+          <button class="ib wali-foot-btn" id="btn-wali" data-tip="Wali AI Agent — Closed Beta (⌥⌘B)"></button>
+          <button class="ib" id="btn-ai" data-tip="Web AI Sidebar (⌘E)"></button>
+          <button class="ib" id="btn-panel" data-tip="Side panel"></button>
+        </div>
+      </div>
+      <div id="sb-resizer"></div>
+    </aside>
+
+    <div id="workspace-stage">
+      <main id="content">
+        <div class="top-strip drag"></div>
+        <div id="bmbar" hidden></div>
+        <div id="views"></div>
+        <section id="wali-stage" hidden></section>
+        <div id="empty-state" hidden>
+          <div class="empty-logo"></div>
+          <h2>Nothing open in this workspace</h2>
+          <p>Press <kbd>⌘T</kbd> to search or open a site, or <kbd>⌘K</kbd> for commands.</p>
+          <button class="btn primary" id="empty-new">Open Homescreen</button>
+        </div>
+        <div id="split-bar" hidden></div>
+        <div id="findbar" hidden>
+          <input id="find-input" placeholder="Find in page" spellcheck="false" />
+          <span id="find-count"></span>
+          <button class="ib xs" id="find-prev"></button>
+          <button class="ib xs" id="find-next"></button>
+          <button class="ib xs" id="find-close"></button>
+        </div>
+        <div id="status-bubble"></div>
+        <div id="drag-shield"></div>
+      </main>
+
+      <aside id="panel" hidden>
+        <div id="panel-resizer"></div>
+        <div class="panel-head drag">
+          <div id="panel-tabs" class="no-drag"></div>
+          <div class="grow"></div>
+          <button class="ib xs no-drag" id="panel-close" data-tip="Close panel"></button>
+        </div>
+        <div id="panel-body"></div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="compact-hotzone"></div>
+
+  <div id="palette-wrap" hidden>
+    <div id="palette">
+      <div class="pal-input-row">
+        <span class="pal-icon"></span>
+        <input id="pal-input" spellcheck="false" autocomplete="off" />
+        <span id="pal-mode"></span>
+      </div>
+      <div id="pal-results"></div>
+      <div class="pal-foot"><span><kbd>↑↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>&gt;</kbd> commands</span><span><kbd>?</kbd> ask AI</span><span><kbd>@</kbd> tabs</span><span><kbd>esc</kbd> close</span></div>
+    </div>
+  </div>
+
+  <div id="glance" hidden>
+    <div class="glance-backdrop"></div>
+    <div class="glance-frame">
+      <div class="glance-tools">
+        <button class="ib" id="glance-close" data-tip="Close (esc)"></button>
+        <button class="ib" id="glance-expand" data-tip="Open as tab"></button>
+        <button class="ib" id="glance-split" data-tip="Open in split view"></button>
+      </div>
+      <div class="glance-url" id="glance-url"></div>
+      <div id="glance-view"></div>
+    </div>
+  </div>
+
+  <div id="shield-pop" hidden></div>
+  <div id="site-pop" hidden></div>
+  <div id="cc-pop" hidden></div>
+  <div id="profile-pop" hidden></div>
+  <div id="ext-pop" hidden></div>
+  <div id="media-hub-pop" hidden></div>
+  <div id="nav-hist-pop" hidden></div>
+  <div id="tab-preview" hidden></div>
+  <div id="save-pw-pop" hidden></div>
+  <div id="dl-pill" hidden></div>
+  <div id="tts-pill" hidden></div>
+  <div id="focus-exit-pill" hidden></div>
+  <div id="mru-switcher" hidden></div>
+  <div id="float-win" hidden>
+    <div id="float-head">
+      <button class="ib xs" id="float-back" data-tip="Back"></button>
+      <button class="ib xs" id="float-reload" data-tip="Reload"></button>
+      <span id="float-title">Mini Browser</span>
+      <button class="ib xs" id="float-ghost" data-tip="Toggle translucent mode"></button>
+      <button class="ib xs" id="float-expand" data-tip="Open as full tab"></button>
+      <button class="ib xs" id="float-close" data-tip="Close"></button>
+    </div>
+    <div id="float-body"></div>
+    <div id="float-resize" title="Drag to resize"></div>
+  </div>
+  <div id="modal-wrap" hidden><div id="modal"></div></div>
+  <div id="onboarding" hidden></div>
+  <div id="toasts"></div>
+  <div id="tooltip"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/tabs.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/flux-agent.js"></script>
+  <script src="js/panels.js"></script>
+  <script src="js/palette.js"></script>
+  <script src="js/features.js"></script>
+  <script src="js/innovations.js"></script>
+  <script src="js/studio.js"></script>
+  <script src="js/onboarding.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

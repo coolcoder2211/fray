@@ -1,0 +1,52 @@
+/* Shared theme tokens for flux:// internal pages — calibrated for both Dark & Light macOS Sequoia aesthetics */
+:root {
+  --accent: #0a84ff;
+  --accent-2: #64d2ff;
+  --bg: #0e0e10;
+  --bg-2: #161619;
+  --fg: #f4f4f6;
+  --fg-dim: rgba(244, 244, 246, 0.64);
+  --fg-faint: rgba(244, 244, 246, 0.40);
+  --card: rgba(255, 255, 255, 0.045);
+  --card-hover: rgba(255, 255, 255, 0.088);
+  --control: rgba(255, 255, 255, 0.065);
+  --control-hover: rgba(255, 255, 255, 0.115);
+  --input-bg: rgba(0, 0, 0, 0.24);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --specular: rgba(255, 255, 255, 0.08);
+  --shadow: 0 14px 40px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.54);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+body.light {
+  --bg: #f3f4f7;
+  --bg-2: #ffffff;
+  --fg: #141519;
+  --fg-dim: rgba(20, 21, 25, 0.66);
+  --fg-faint: rgba(20, 21, 25, 0.46);
+  --card: #ffffff;
+  --card-hover: #f5f6f9;
+  --control: rgba(15, 18, 28, 0.048);
+  --control-hover: rgba(15, 18, 28, 0.085);
+  --input-bg: #f6f7f9;
+  --line: rgba(15, 18, 28, 0.095);
+  --line-strong: rgba(15, 18, 28, 0.17);
+  --specular: rgba(255, 255, 255, 0.92);
+  --shadow: 0 8px 26px rgba(15, 18, 30, 0.07), 0 1px 3px rgba(15, 18, 30, 0.05);
+  --shadow-lg: 0 20px 54px rgba(15, 18, 30, 0.14), 0 2px 6px rgba(15, 18, 30, 0.06);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; padding: 0; background: none; }
+[hidden] { display: none !important; }

@@ -1,0 +1,48 @@
+{
+  "name": "fray-browser",
+  "productName": "Fray",
+  "version": "1.0.0",
+  "description": "Fray — a sleek, deeply customizable AI browser.",
+  "main": "main/main.js",
+  "author": "Fray",
+  "license": "MPL-2.0",
+  "scripts": {
+    "start": "electron .",
+    "icon": "electron scripts/make-icon.js",
+    "dist": "electron-builder --mac --dir",
+    "dist:dmg": "electron-builder --mac dmg",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "app.fray.browser",
+    "productName": "Fray",
+    "copyright": "Fray",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main/**", "src/**", "build/icon.png", "node_modules/**", "package.json"],
+    "asarUnpack": ["main/bin/**"],
+    "icon": "build/icon.png",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": ["dmg"],
+      "identity": null,
+      "extendInfo": {
+        "CFBundleName": "Fray",
+        "CFBundleDisplayName": "Fray",
+        "NSMicrophoneUsageDescription": "Websites and Wali AI in Fray may request access to your microphone.",
+        "NSSpeechRecognitionUsageDescription": "Wali AI in Fray uses Apple Speech Recognition when you speak to it.",
+        "NSCameraUsageDescription": "Websites you visit in Fray may request access to your camera.",
+        "CFBundleURLTypes": [{ "CFBundleURLName": "Web URL", "CFBundleURLSchemes": ["http", "https"] }]
+      }
+    },
+    "win": { "target": ["nsis"] },
+    "linux": { "target": ["AppImage"], "category": "Network" }
+  }
+}
