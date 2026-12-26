@@ -2,7 +2,7 @@
 'use strict';
 const {
   app, BrowserWindow, ipcMain, session, protocol, net, Menu, shell, dialog,
-  clipboard, nativeTheme, webContents, systemPreferences,
+  clipboard, nativeTheme, nativeImage, webContents, systemPreferences,
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -356,25 +356,29 @@ function configureSession(ses) {
     let pageHost = '';
     try { pageHost = new URL(details.webContents?.getURL() || '').hostname; } catch { /* ignore */ }
 
+    const scheme = resolveWebTheme(wcProfileId(details.webContents));
+
     // Use clean Firefox UA without Chromium Client Hints on Google Sign-In so Google never rejects Electron
     if (isGoogleAuthHost(reqHost) || isGoogleAuthHost(pageHost)) {
       for (const k of Object.keys(h)) {
         const lk = k.toLowerCase();
-        if (lk.startsWith('sec-ch-ua') || lk === 'sec-gpc' || lk === 'dnt' || lk === 'user-agent') delete h[k];
+        if (lk.startsWith('sec-ch-ua') || lk === 'sec-ch-prefers-color-scheme' || lk === 'sec-gpc' || lk === 'dnt' || lk === 'user-agent') delete h[k];
       }
       h['User-Agent'] = FIREFOX_UA;
+      h['Sec-CH-Prefers-Color-Scheme'] = scheme;
       return cb({ requestHeaders: h });
     }
 
     if (settings(wcProfileId(details.webContents)).privacy.gpc) { h['Sec-GPC'] = '1'; h['DNT'] = '1'; }
     for (const k of Object.keys(h)) {
       const lk = k.toLowerCase();
-      if (lk === 'sec-ch-ua' || lk === 'sec-ch-ua-full-version-list') delete h[k];
+      if (lk === 'sec-ch-ua' || lk === 'sec-ch-ua-full-version-list' || lk === 'sec-ch-prefers-color-scheme') delete h[k];
     }
     h['sec-ch-ua'] = `"Chromium";v="${CHROME_MAJOR}", "Google Chrome";v="${CHROME_MAJOR}", "Not_A Brand";v="24"`;
     h['sec-ch-ua-full-version-list'] = `"Chromium";v="${CHROME}", "Google Chrome";v="${CHROME}", "Not_A Brand";v="24.0.0.0"`;
     h['sec-ch-ua-mobile'] = '?0';
     h['sec-ch-ua-platform'] = IS_MAC ? '"macOS"' : process.platform === 'win32' ? '"Windows"' : '"Linux"';
+    h['Sec-CH-Prefers-Color-Scheme'] = scheme;
     cb({ requestHeaders: h });
   });
 
@@ -426,12 +430,96 @@ function configureSession(ses) {
 }
 const downloads = new Map();
 
+function resolveWebTheme(profileId = 'default') {
+  const t = settings(profileId)?.theme || 'dark';
+  if (t === 'light') return 'light';
+  if (t === 'dark') return 'dark';
+  return nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+}
+
+let lastAppliedWebTheme = null;
+async function syncGoogleThemeCookies(scheme) {
+  const sessions = [
+    session.defaultSession,
+    session.fromPartition(PARTITION),
+    session.fromPartition(PRIVATE_PARTITION),
+  ];
+  const updateF6 = (prefVal) => {
+    const parts = String(prefVal || '').split('&').filter(Boolean);
+    let found = false;
+    const next = parts.map((p) => {
+      if (!p.startsWith('f6=')) return p;
+      found = true;
+      const cur = parseInt(p.slice(3), 16) || 0;
+      const val = scheme === 'dark' ? ((cur | 0x400) & ~0x40000) : ((cur & ~0x400) | 0x40000);
+      return `f6=${val.toString(16)}`;
+    });
+    if (!found) next.push(scheme === 'dark' ? 'f6=400' : 'f6=40000');
+    return next.join('&');
+  };
+  for (const ses of sessions) {
+    try {
+      const existing = await ses.cookies.get({ name: 'PREF' });
+      const googlePrefs = existing.filter((c) => /(^|\.)google\.[a-z.]+$/i.test(c.domain || ''));
+      if (googlePrefs.length) {
+        for (const c of googlePrefs) {
+          const dom = c.domain.startsWith('.') ? c.domain.slice(1) : c.domain;
+          const url = `https://${dom}${c.path || '/'}`;
+          const value = updateF6(c.value);
+          if (value !== c.value) {
+            await ses.cookies.set({
+              url,
+              name: 'PREF',
+              value,
+              domain: c.domain,
+              path: c.path || '/',
+              secure: true,
+              httpOnly: !!c.httpOnly,
+              sameSite: c.sameSite || 'lax',
+              expirationDate: c.expirationDate || Math.floor(Date.now() / 1000) + 31536000,
+            }).catch(() => {});
+          }
+        }
+      } else {
+        await ses.cookies.set({
+          url: 'https://www.google.com/',
+          name: 'PREF',
+          value: scheme === 'dark' ? 'f6=400' : 'f6=40000',
+          domain: '.google.com',
+          path: '/',
+          secure: true,
+          sameSite: 'lax',
+          expirationDate: Math.floor(Date.now() / 1000) + 31536000,
+        }).catch(() => {});
+      }
+    } catch { /* ignore */ }
+  }
+}
+
 // ───────────────────────── Windows ─────────────────────────
 function applyWindowLook(profileId = null) {
   const focused = BrowserWindow.getFocusedWindow();
   const activePid = profileId || focused?.__profileId || 'default';
   const activeS = settings(activePid);
   nativeTheme.themeSource = activeS.theme === 'system' ? 'system' : activeS.theme;
+  const scheme = resolveWebTheme(activePid);
+  const changed = lastAppliedWebTheme !== null && lastAppliedWebTheme !== scheme;
+  lastAppliedWebTheme = scheme;
+
+  syncGoogleThemeCookies(scheme).then(() => {
+    if (!changed) return;
+    // Live-refresh open Google Search tabs so they immediately match Light / Dark mode
+    for (const wc of webContents.getAllWebContents()) {
+      try {
+        if (wc.isDestroyed() || wc.getType() !== 'webview') continue;
+        const u = wc.getURL() || '';
+        if (/^https?:\/\/(www\.)?google\.[a-z.]+\//i.test(u)) {
+          wc.reload();
+        }
+      } catch { /* ignore */ }
+    }
+  }).catch(() => {});
+
   for (const win of BrowserWindow.getAllWindows()) {
     if (!IS_MAC || !win.__flux) continue;
     if (profileId && win.__profileId !== profileId) continue;
@@ -2169,7 +2257,11 @@ if (!app.requestSingleInstanceLock()) {
   app.on('open-url', (e, url) => { e.preventDefault(); if (app.isReady()) openExternalUrl(url); else pendingUrls.push(url); });
 
   app.whenReady().then(async () => {
-    app.setAboutPanelOptions({ applicationName: 'Fray', applicationVersion: app.getVersion(), copyright: 'Fray Browser' });
+    const appIconPath = path.join(ROOT, 'build', 'icon.png');
+    if (IS_MAC && app.dock && fs.existsSync(appIconPath)) {
+      try { app.dock.setIcon(nativeImage.createFromPath(appIconPath)); } catch { /* */ }
+    }
+    app.setAboutPanelOptions({ applicationName: 'Fray', applicationVersion: app.getVersion(), copyright: 'Fray Browser', iconPath: appIconPath });
     try { app.setAsDefaultProtocolClient('fray'); } catch { /* */ }
     configureSession(session.defaultSession);
     configureSession(session.fromPartition(PARTITION));
@@ -2181,6 +2273,11 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc();
     buildAppMenu();
     applyWindowLook();
+    nativeTheme.on('updated', () => {
+      const focused = BrowserWindow.getFocusedWindow();
+      const pid = focused?.__profileId || 'default';
+      if (settings(pid)?.theme === 'system') applyWindowLook(pid);
+    });
     const argUrl = process.argv.find((a) => /^https?:\/\//.test(a));
     if (argUrl) pendingUrls.push(argUrl);
     createWindow({ url: pendingUrls.shift() || null });

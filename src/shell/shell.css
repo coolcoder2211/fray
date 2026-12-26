@@ -1555,89 +1555,130 @@ body.tabs-horiz #cc-pop { left: auto; right: 12px; top: 84px; bottom: auto; anim
 #onboarding {
   position: fixed; inset: 0; z-index: 400;
   display: grid; place-items: center; padding: 24px;
-  background: rgba(8, 10, 14, 0.56);
+  background: rgba(8, 10, 16, 0.54);
   backdrop-filter: blur(14px);
   animation: fadeIn .22s var(--ease);
   transition: opacity .22s var(--ease), transform .22s var(--ease);
 }
-body.light #onboarding { background: rgba(230, 234, 242, 0.58); }
+body.light #onboarding { background: rgba(226, 232, 240, 0.56); }
 #onboarding.ob-leaving { opacity: 0; transform: scale(0.985); pointer-events: none; }
 
 .ob-sheet {
-  width: min(500px, 92vw); max-height: min(620px, 88vh);
-  border-radius: 20px; overflow: hidden;
+  width: min(760px, 94vw); height: min(590px, 88vh);
+  border-radius: 22px; overflow: hidden;
   background: var(--pop);
-  backdrop-filter: blur(16px) saturate(1.25);
-  box-shadow: inset 0 1px 0 var(--specular), 0 0 0 1px var(--line), 0 28px 80px rgba(0, 0, 0, 0.48);
-  display: flex; flex-direction: column;
+  backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow: inset 0 1px 0 var(--specular), 0 0 0 1px var(--line), 0 32px 90px rgba(0, 0, 0, 0.48);
+  display: flex; flex-direction: row;
   animation: obSheetIn .28s var(--spring);
 }
 body.light .ob-sheet {
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 0 0 1px var(--line), 0 24px 64px rgba(15, 20, 35, 0.16);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 1px rgba(15, 23, 42, 0.09), 0 28px 72px rgba(15, 23, 42, 0.16);
 }
 @keyframes obSheetIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  from { opacity: 0; transform: translateY(14px) scale(0.975); }
   to { opacity: 1; transform: none; }
 }
 
-.ob-top-slot {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 15px 20px; border-bottom: 1px solid var(--line); flex: none;
+.ob-rail-slot {
+  width: 205px; flex: none; padding: 20px 14px 16px;
+  border-right: 1px solid var(--line);
+  background: color-mix(in srgb, var(--control) 65%, transparent);
+  display: flex; flex-direction: column; gap: 18px;
 }
-.ob-brand { display: inline-flex; align-items: center; gap: 8px; }
-.ob-mark { width: 22px; height: 22px; display: block; border-radius: 6px; overflow: hidden; }
+body.light .ob-rail-slot {
+  background: rgba(241, 245, 249, 0.72);
+}
+.ob-brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px; }
+.ob-mark { width: 30px; height: 30px; display: block; border-radius: 8px; overflow: hidden; flex: none; box-shadow: 0 3px 10px rgba(0,0,0,0.2); }
 .ob-mark svg { width: 100%; height: 100%; display: block; }
-.ob-brand-name { font-size: 13.5px; font-weight: 620; letter-spacing: -0.015em; color: var(--fg); }
+.ob-brand-name { display: block; font-size: 14.5px; font-weight: 680; letter-spacing: -0.02em; color: var(--fg); line-height: 1.15; }
+.ob-brand-sub { display: block; font-size: 11px; color: var(--fg-faint); margin-top: 1px; }
 
-.ob-dots { display: flex; align-items: center; gap: 6px; }
-.ob-dot {
-  width: 7px; height: 7px; border-radius: 999px; background: var(--line-strong, var(--line));
-  transition: width .22s var(--spring), background .2s;
+.ob-rail-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.ob-rail-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px;
+  font-size: 12.6px; font-weight: 540; color: var(--fg-dim); text-align: left;
+  transition: background .15s, color .15s;
 }
-.ob-dot.done { background: color-mix(in srgb, var(--accent) 55%, transparent); }
-.ob-dot.on { width: 20px; background: var(--accent); }
+.ob-rail-item:hover { background: var(--control-hover); color: var(--fg); }
+.ob-rail-item.on {
+  background: color-mix(in srgb, var(--accent) 14%, var(--control));
+  color: var(--fg); font-weight: 620;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.ob-rail-num {
+  width: 22px; height: 22px; border-radius: 7px; flex: none;
+  display: grid; place-items: center; font-size: 10.5px; font-weight: 650;
+  background: var(--control); color: var(--fg-faint); border: 1px solid var(--line);
+}
+.ob-rail-item.on .ob-rail-num { background: var(--accent); color: #fff; border-color: transparent; }
+.ob-rail-item.done .ob-rail-num { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); border-color: transparent; }
+.ob-rail-num svg.i { width: 12px; height: 12px; }
+.ob-rail-foot { padding-top: 10px; border-top: 1px solid var(--line); }
 
 .ob-skip-btn {
-  font-size: 12.2px; font-weight: 520; color: var(--fg-faint); padding: 4px 8px; border-radius: 7px;
+  width: 100%; font-size: 12px; font-weight: 530; color: var(--fg-faint);
+  padding: 7px 10px; border-radius: 8px; text-align: center;
   transition: background .14s, color .14s;
 }
 .ob-skip-btn:hover { background: var(--control); color: var(--fg); }
 
+.ob-main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ob-body-slot {
-  flex: 1; min-height: 0; overflow-y: auto; padding: 24px 24px 18px;
+  flex: 1; min-height: 0; overflow-y: auto; padding: 26px 28px 18px;
 }
-.ob-body-inner { display: flex; flex-direction: column; gap: 18px; }
+.ob-body-inner { display: flex; flex-direction: column; gap: 16px; }
 .ob-anim-next { animation: obSlideNext .24s var(--ease); }
 .ob-anim-prev { animation: obSlidePrev .24s var(--ease); }
 @keyframes obSlideNext { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 @keyframes obSlidePrev { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 
+.ob-step-tag {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent);
+}
 .ob-hdr { display: flex; flex-direction: column; gap: 4px; }
-.ob-title { margin: 0; font-size: 21px; font-weight: 660; letter-spacing: -0.025em; color: var(--fg); }
-.ob-desc { margin: 0; font-size: 12.8px; line-height: 1.48; color: var(--fg-dim); }
+.ob-title { margin: 0; font-size: 22px; font-weight: 690; letter-spacing: -0.028em; color: var(--fg); }
+.ob-desc { margin: 0; font-size: 12.8px; line-height: 1.5; color: var(--fg-dim); }
 
-/* Clean Native "Welcome to Flux" Step */
-.ob-welcome-hero {
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-  gap: 8px; padding: 10px 0 6px;
+/* Step 1 — Editorial Welcome */
+.ob-hero {
+  display: flex; align-items: center; gap: 16px; padding: 4px 0 2px;
 }
-.ob-welcome-icon {
-  width: 56px; height: 56px; border-radius: 15px; overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+.ob-hero-icon {
+  width: 60px; height: 60px; border-radius: 16px; overflow: hidden; flex: none;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
 }
-.ob-welcome-icon svg { width: 100%; height: 100%; display: block; }
-.ob-welcome-title { margin: 4px 0 0; font-size: 26px; font-weight: 680; letter-spacing: -0.03em; color: var(--fg); }
-.ob-welcome-sub { margin: 0; font-size: 13.4px; line-height: 1.5; color: var(--fg-dim); max-width: 360px; }
-.ob-welcome-list { display: flex; flex-direction: column; gap: 16px; padding: 8px 6px 2px; }
-.ob-welcome-row { display: flex; align-items: flex-start; gap: 14px; }
-.ob-welcome-ic {
-  width: 34px; height: 34px; border-radius: 9px; flex: none; display: grid; place-items: center;
-  background: color-mix(in srgb, var(--accent) 12%, var(--control)); color: var(--accent); margin-top: 1px;
+.ob-hero-icon svg { width: 100%; height: 100%; display: block; }
+.ob-hero-text { display: flex; flex-direction: column; gap: 4px; }
+.ob-hero-title { margin: 0; font-size: 27px; font-weight: 710; letter-spacing: -0.032em; color: var(--fg); line-height: 1.1; }
+.ob-hero-sub { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg-dim); }
+
+.ob-feat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ob-feat-card {
+  padding: 13px 14px; border-radius: 14px;
+  background: var(--control); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 5px;
 }
-.ob-welcome-ic svg.i { width: 16px; height: 16px; }
-.ob-welcome-copy { display: flex; flex-direction: column; gap: 2px; }
-.ob-welcome-copy strong { font-size: 13.4px; font-weight: 600; color: var(--fg); }
-.ob-welcome-copy span { font-size: 12.2px; line-height: 1.45; color: var(--fg-dim); }
+.ob-feat-ic {
+  width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg-solid)); color: var(--accent);
+  margin-bottom: 2px;
+}
+.ob-feat-ic svg.i { width: 15px; height: 15px; }
+.ob-feat-card strong { font-size: 13px; font-weight: 620; color: var(--fg); }
+.ob-feat-card > span:last-child { font-size: 11.8px; line-height: 1.45; color: var(--fg-dim); }
+
+.ob-account-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; border-radius: 13px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--control));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+}
+.ob-account-bar strong { display: block; font-size: 12.6px; font-weight: 600; color: var(--fg); }
+.ob-account-bar small { display: block; font-size: 11.4px; color: var(--fg-dim); margin-top: 1px; }
 
 .ob-signed-card {
   display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px;
@@ -1651,56 +1692,87 @@ body.light .ob-sheet {
 .ob-signed-meta strong { display: block; font-size: 13.8px; font-weight: 600; color: var(--fg); }
 .ob-signed-meta small { display: block; font-size: 11.8px; color: var(--fg-faint); margin-top: 1px; }
 
-.ob-layout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Step 2 — 1-Click Starter Worlds */
+.ob-world-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.ob-world-card {
+  padding: 8px; border-radius: 13px; background: var(--control); border: 1.5px solid var(--line);
+  display: flex; flex-direction: column; gap: 7px; text-align: left; cursor: pointer;
+  transition: border-color .16s, transform .18s var(--spring), box-shadow .16s;
+}
+.ob-world-card:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.ob-world-card.sel {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.ob-mini-win {
+  width: 100%; height: 64px; border-radius: 8px; padding: 4px; gap: 4px;
+  display: flex; overflow: hidden; border: 1px solid rgba(15,23,42,.1);
+}
+.ob-mini-win.right { flex-direction: row-reverse; }
+.ob-mini-win.top { flex-direction: column; }
+.ob-mini-bar {
+  width: 24px; border-radius: 5px; padding: 4px 3px;
+  display: flex; flex-direction: column; gap: 3px; flex: none;
+  background: rgba(255,255,255,.18);
+}
+.ob-mini-win.top .ob-mini-bar { width: 100%; height: 12px; flex-direction: row; align-items: center; padding: 0 4px; }
+.ob-mini-bar i { height: 4px; border-radius: 99px; background: rgba(148,163,184,.55); display: block; }
+.ob-mini-win.top .ob-mini-bar i { width: 18px; }
+.ob-mini-canvas {
+  flex: 1; border-radius: 5px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 5px;
+}
+.ob-mini-clock { width: 32px; height: 7px; border-radius: 99px; display: block; }
+.ob-mini-pill { width: 54px; height: 9px; border-radius: 99px; display: block; }
+.ob-world-meta strong { display: block; font-size: 12.2px; font-weight: 620; color: var(--fg); line-height: 1.2; }
+.ob-world-meta small { display: block; font-size: 10.6px; color: var(--fg-faint); margin-top: 2px; }
+
+/* Step 3 — 3-Column Layout & Backdrops */
+.ob-layout-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
 .ob-layout-card {
-  padding: 12px; border-radius: 14px; background: var(--control); border: 1.5px solid var(--line);
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left;
+  padding: 10px; border-radius: 13px; background: var(--control); border: 1.5px solid var(--line);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px; text-align: left; cursor: pointer;
   transition: border-color .16s, background .16s, transform .2s var(--spring);
 }
 .ob-layout-card:hover { background: var(--control-hover); }
 .ob-layout-card.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--control)); }
-.ob-layout-card strong { font-size: 12.8px; font-weight: 600; color: var(--fg); margin-top: 4px; }
-.ob-layout-card small { font-size: 11.2px; color: var(--fg-faint); line-height: 1.3; }
+.ob-layout-card strong { font-size: 12.4px; font-weight: 610; color: var(--fg); margin-top: 3px; }
+.ob-layout-card small { font-size: 10.8px; color: var(--fg-faint); line-height: 1.3; }
 
 .ob-wire {
-  width: 100%; height: 68px; border-radius: 9px; padding: 5px; gap: 5px;
+  width: 100%; height: 58px; border-radius: 8px; padding: 5px; gap: 5px;
   background: var(--bg-solid); border: 1px solid var(--line); display: flex;
 }
-.ob-wire.horizontal { flex-direction: column; }
+.ob-wire.right { flex-direction: row-reverse; }
+.ob-wire.top { flex-direction: column; }
 .ob-wire-bar {
-  width: 34px; border-radius: 5px; padding: 4px; background: var(--control-hover);
+  width: 28px; border-radius: 5px; padding: 4px; background: var(--control-hover);
   display: flex; flex-direction: column; gap: 4px; flex: none;
 }
-.ob-wire.horizontal .ob-wire-bar { width: 100%; height: 14px; flex-direction: row; align-items: center; }
-.ob-wire-bar i { height: 5px; border-radius: 3px; background: var(--fg-faint); opacity: 0.35; display: block; }
-.ob-wire-bar i:first-child { background: var(--accent); opacity: 0.9; }
-.ob-wire.horizontal .ob-wire-bar i { width: 24px; height: 5px; }
+.ob-wire.top .ob-wire-bar { width: 100%; height: 13px; flex-direction: row; align-items: center; }
+.ob-wire-bar i { height: 4px; border-radius: 3px; background: var(--fg-faint); opacity: 0.35; display: block; }
+.ob-wire-bar i:first-child { background: var(--accent); opacity: 0.92; }
+.ob-wire.top .ob-wire-bar i { width: 22px; height: 4px; }
 .ob-wire-page { flex: 1; border-radius: 5px; background: var(--control); border: 1px solid var(--line); }
 
 .ob-field-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .ob-field-col { display: flex; flex-direction: column; gap: 8px; }
-.ob-lbl { font-size: 12.2px; font-weight: 560; color: var(--fg-dim); }
+.ob-lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ob-lbl { font-size: 12px; font-weight: 580; color: var(--fg-dim); }
 
-.ob-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 9px; background: var(--control); border: 1px solid var(--line); width: 210px; }
+.ob-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 10px; background: var(--control); border: 1px solid var(--line); width: 215px; }
+.ob-seg.two { grid-template-columns: repeat(2, 1fr); width: 215px; }
+.ob-seg.four { grid-template-columns: repeat(4, 1fr); width: 245px; }
 .ob-seg button {
-  height: 27px; border-radius: 6px; font-size: 12px; font-weight: 540; color: var(--fg-dim);
+  height: 27px; border-radius: 7px; font-size: 11.8px; font-weight: 560; color: var(--fg-dim);
   transition: background .15s, color .15s;
 }
 .ob-seg button.sel { background: var(--accent); color: #fff; }
 
-.ob-grad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-.ob-grad-chip {
-  height: 36px; border-radius: 9px; border: 1.5px solid var(--line);
-  display: grid; place-items: center; font-size: 11.5px; font-weight: 560; color: rgba(255,255,255,0.92);
-  text-shadow: 0 1px 2px rgba(0,0,0,0.45); transition: border-color .16s, transform .18s var(--spring);
-}
-.ob-grad-chip:hover { transform: scale(1.03); }
-.ob-grad-chip.sel { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
-
 .ob-acc-row { display: flex; align-items: center; gap: 8px; }
 .ob-acc-dot {
-  width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2); transition: transform .18s var(--spring);
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); transition: transform .18s var(--spring);
 }
 .ob-acc-dot:hover { transform: scale(1.14); }
 .ob-acc-dot.sel { transform: scale(1.16); border-color: var(--fg); }
@@ -1708,30 +1780,31 @@ body.light .ob-sheet {
 .ob-opt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .ob-opt {
   padding: 10px 12px; border-radius: 10px; background: var(--control); border: 1.5px solid var(--line);
-  text-align: left; display: flex; align-items: center; justify-content: space-between;
+  text-align: left; display: flex; align-items: center; justify-content: space-between; cursor: pointer;
   font-size: 12.6px; font-weight: 540; color: var(--fg-dim); transition: all .15s;
 }
 .ob-opt:hover { background: var(--control-hover); color: var(--fg); }
 .ob-opt.sel { border-color: var(--accent); color: var(--fg); background: color-mix(in srgb, var(--accent) 11%, var(--control)); }
 
 .ob-import-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 11px 13px; border-radius: 12px; background: var(--control); border: 1px solid var(--line);
-  font-size: 12px; color: var(--fg-dim);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; border-radius: 13px; background: var(--control); border: 1px solid var(--line);
 }
+.ob-import-row strong { display: block; font-size: 12.6px; font-weight: 600; color: var(--fg); }
+.ob-import-row small { display: block; font-size: 11.4px; color: var(--fg-dim); margin-top: 1px; }
 
-/* Step 4 — Homescreen Background Picker */
-.ob-wp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.ob-wp-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
 .ob-wp-chip {
-  height: 44px; border-radius: 10px; border: 1.5px solid var(--line);
-  display: grid; place-items: center; font-size: 11.5px; font-weight: 580; color: rgba(255,255,255,0.92);
-  text-shadow: 0 1px 3px rgba(0,0,0,0.55); transition: border-color .16s, transform .18s var(--spring);
+  height: 44px; border-radius: 10px; border: 1.5px solid var(--line); cursor: pointer;
+  display: grid; place-items: center; font-size: 11.4px; font-weight: 600; color: rgba(255,255,255,0.94);
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5); transition: border-color .16s, transform .18s var(--spring);
 }
+.ob-wp-chip.light-txt { color: #0f172a; text-shadow: 0 1px 2px rgba(255,255,255,0.7); }
 .ob-wp-chip:hover { transform: scale(1.03); }
 .ob-wp-chip.sel { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 32%, transparent); }
-.ob-btn-pair { display: flex; align-items: center; gap: 7px; }
+.ob-btn-pair { display: flex; align-items: center; gap: 6px; }
 
-/* Step 5 — Ad Block Toggle Card & Important Settings List */
+/* Step 4 — Ad Block Toggle Card & Important Settings List */
 .ob-adblock-card {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 14px; border-radius: 13px;
@@ -1768,11 +1841,11 @@ body.light .ob-sheet {
 
 .ob-foot-slot {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 14px 20px; border-top: 1px solid var(--line); flex: none;
+  padding: 14px 24px; border-top: 1px solid var(--line); flex: none;
 }
 .ob-foot-slot:empty { display: none; }
 .ob-foot-hint { font-size: 11.5px; color: var(--fg-faint); }
-.ob-cta { padding: 0 18px !important; height: 34px !important; }
+.ob-cta { padding: 0 20px !important; height: 35px !important; border-radius: 10px !important; }
 
 /* ── Shortcuts Cheat Sheet ── */
 .sc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-top: 8px; }
@@ -2902,12 +2975,6 @@ body.hide-profile-btn #btn-profile { display: none !important; }
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
 }
 #btn-wali { position: relative; }
-#btn-wali::after {
-  content: "BETA"; position: absolute; top: -3px; right: -5px;
-  font-size: 7px; font-weight: 800; letter-spacing: 0.04em;
-  padding: 1px 3px; border-radius: 4px; line-height: 1.1;
-  background: #f59e0b; color: #09090b; pointer-events: none;
-}
 .wali-brand-ic {
   width: 28px; height: 28px; border-radius: 8px; flex: none;
   display: grid; place-items: center; color: var(--accent);

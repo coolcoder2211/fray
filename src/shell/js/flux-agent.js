@@ -2354,16 +2354,8 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
       st.historyDrawerEl,
       F.h('div.wali-main-col', {}, st.streamEl, st.composerEl),
     );
-    const betaBanner = F.h('div.wali-beta-banner', {},
-      F.h('span.wali-beta-badge-lg', { text: 'CLOSED BETA' }),
-      F.h('div.wali-beta-copy', {},
-        F.h('strong', { text: 'Wali AI Agent is in Closed Beta' }),
-        F.h('span', { text: 'Early experimental preview — autonomous browsing, voice, and speed are actively being built.' }),
-      ),
-    );
     const frontLayer = F.h('div.wali-screen-front', {},
       st.headerEl,
-      betaBanner,
       bodyRow,
     );
 
@@ -2504,10 +2496,6 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
         'Help me study and break down my homework',
       ];
       inner.append(F.h('div.wali-empty.muse', {},
-        F.h('div.wali-beta-hero-sign', {},
-          F.h('span.wali-beta-dot'),
-          F.h('span', { text: 'CLOSED BETA · EXPERIMENTAL PREVIEW' }),
-        ),
         F.h('div.wali-muse-mark', { html: F.icon('wali') }),
         F.h('h1', { text: greet }),
         F.h('p', { text: 'Search sources in parallel, talk naturally, or let Wali act in its browser.' }),
