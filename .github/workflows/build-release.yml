@@ -36,12 +36,16 @@ jobs:
             fi
           fi
 
-      - name: Install dependencies and build macOS DMG
+      - name: Install dependencies, ad-hoc sign, and build macOS DMG
         run: |
           npm ci
-          npm run dist:dmg -- --publish never
+          npx electron-builder --mac dir --publish never
+          xattr -cr dist/mac-arm64/Fray.app
+          codesign --force --deep --sign - dist/mac-arm64/Fray.app
+          codesign --verify --deep --strict --verbose=2 dist/mac-arm64/Fray.app
+          npx electron-builder --mac dmg --prepackaged dist/mac-arm64/Fray.app --publish never
 
-      - name: Verify DMG and compute SHA-256
+      - name: Verify signed app inside DMG and compute SHA-256
         run: |
           FOUND=$(ls dist/*.dmg | head -n 1)
           test -f "$FOUND"
@@ -49,6 +53,11 @@ jobs:
             cp "$FOUND" dist/Fray-1.0.0-arm64.dmg
           fi
           hdiutil verify dist/Fray-1.0.0-arm64.dmg
+          MOUNT_DIR="/tmp/fray-verify-mnt"
+          mkdir -p "$MOUNT_DIR"
+          hdiutil attach dist/Fray-1.0.0-arm64.dmg -mountpoint "$MOUNT_DIR" -nobrowse -readonly
+          codesign --verify --deep --strict --verbose=2 "$MOUNT_DIR/Fray.app"
+          hdiutil detach "$MOUNT_DIR" -force
           SHA=$(shasum -a 256 dist/Fray-1.0.0-arm64.dmg | awk '{print $1}')
           SIZE_MB=$(du -m dist/Fray-1.0.0-arm64.dmg | awk '{print $1}')
           echo "DMG_SHA256=$SHA" | tee -a "$GITHUB_ENV"
