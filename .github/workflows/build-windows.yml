@@ -58,7 +58,7 @@ jobs:
           (Get-Item build/icon.ico).Length
 
       - name: Build Windows NSIS installer (x64)
-        run: npm run dist:win
+        run: npx electron-builder --win nsis --x64 --publish never
 
       - name: Smoke test real Fray.exe on Windows
         shell: pwsh
