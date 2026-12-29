@@ -1,0 +1,117 @@
+name: Build & Test Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'main/**'
+      - 'src/**'
+      - 'build/**'
+      - 'package.json'
+      - 'fray-src.tar.gz'
+      - '.github/workflows/build-windows.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Unpack latest Fray source archive if present
+        shell: pwsh
+        run: |
+          if (Test-Path fray-src.tar.gz) {
+            tar -xzf fray-src.tar.gz
+          }
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Syntax check all JavaScript files
+        shell: pwsh
+        run: |
+          node --check main/main.js
+          node --check main/flux-agent.js
+          node --check main/extensions.js
+          node --check main/defaults.js
+          node --check src/shell/js/core.js
+          node --check src/shell/js/app.js
+          node --check src/shell/js/features.js
+          node --check src/shell/js/flux-agent.js
+          node --check src/pages/home/home.js
+          node --check src/pages/home/bg.js
+
+      - name: Verify Windows icon.ico exists
+        shell: pwsh
+        run: |
+          if (!(Test-Path build/icon.ico)) { throw "build/icon.ico missing" }
+          (Get-Item build/icon.ico).Length
+
+      - name: Build Windows NSIS installer (x64)
+        run: npm run dist:win
+
+      - name: Smoke test real Fray.exe on Windows
+        shell: pwsh
+        run: |
+          $exe = "dist\win-unpacked\Fray.exe"
+          if (!(Test-Path $exe)) { throw "Built Fray.exe not found at $exe" }
+          $outFile = "$env:TEMP\fray-smoke-out.txt"
+          $errFile = "$env:TEMP\fray-smoke-err.txt"
+          $proc = Start-Process -FilePath $exe -ArgumentList "--smoke-test","--no-sandbox","--disable-gpu" -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+          $exited = $proc.WaitForExit(45000)
+          if (!$exited) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            Write-Host "STDOUT:" (Get-Content $outFile -Raw -ErrorAction SilentlyContinue)
+            Write-Host "STDERR:" (Get-Content $errFile -Raw -ErrorAction SilentlyContinue)
+            throw "Fray.exe smoke test timed out after 45s"
+          }
+          $stdout = Get-Content $outFile -Raw -ErrorAction SilentlyContinue
+          $stderr = Get-Content $errFile -Raw -ErrorAction SilentlyContinue
+          Write-Host "Exit code: $($proc.ExitCode)"
+          Write-Host "STDOUT: $stdout"
+          if ($stderr) { Write-Host "STDERR: $stderr" }
+          if ($proc.ExitCode -ne 0 -or $stdout -notmatch "SMOKE_TEST_PASS") {
+            throw "Fray.exe Windows smoke test failed!"
+          }
+
+      - name: Verify installer & compute SHA-256
+        shell: pwsh
+        run: |
+          $inst = Get-Item dist\Fray-Setup-*-x64.exe | Select-Object -First 1
+          if (!$inst) { throw "NSIS installer .exe not found in dist/" }
+          $hash = (Get-FileHash $inst.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($inst.Name)" | Out-File -Encoding ascii "dist\$($inst.Name).sha256"
+          Write-Host "Built: $($inst.Name) ($([math]::Round($inst.Length / 1MB, 2)) MB)"
+          Write-Host "SHA-256: $hash"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fray-windows-x64
+          path: |
+            dist/Fray-Setup-*-x64.exe
+            dist/Fray-Setup-*-x64.exe.sha256
+
+      - name: Publish Windows installer to v1.0.0 GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $inst = Get-Item dist\Fray-Setup-*-x64.exe | Select-Object -First 1
+          $sha = Get-Item dist\Fray-Setup-*-x64.exe.sha256 | Select-Object -First 1
+          gh release view v1.0.0 *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create v1.0.0 $inst.FullName $sha.FullName --title "Fray v1.0.0 (macOS + Windows)" --notes "Fray Browser v1.0.0 for macOS Apple Silicon and Windows 10/11 (x64)."
+          } else {
+            gh release upload v1.0.0 $inst.FullName $sha.FullName --clobber
+          }
