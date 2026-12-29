@@ -24,6 +24,17 @@ const AD_URL_PATTERNS = [
   /[?&](ad_type|adformat|adunit|ad_tag)=/i,
 ];
 
+const CRYPTOMINER_DOMAINS = new Set([
+  'coinhive.com', 'coin-hive.com', 'authedmine.com', 'cryptoloot.pro', 'crypto-loot.com',
+  'webminepool.com', 'minero.cc', 'jsecoin.com', 'coinimp.com', 'browsermine.com',
+  'monerominer.rocks', 'deepminer.org', 'mineralt.io', 'ppoi.org', '2giga.link',
+]);
+
+const THREAT_URL_PATTERNS = [
+  /\/(coinhive|cryptonight|deepminer|cryptoloot|webminer|monerominer)(\.min)?\.(js|wasm)/i,
+  /\/miner\.wasm/i,
+];
+
 function createAdblocker(dataDir) {
   const filterFile = path.join(dataDir, 'filters.json');
   const domains = new Set(BUILTIN_DOMAINS);
@@ -34,6 +45,22 @@ function createAdblocker(dataDir) {
     if (Array.isArray(saved.domains)) saved.domains.forEach((d) => domains.add(d));
     lastUpdated = saved.updated || 0;
   } catch { /* built-in only */ }
+
+  function isThreat(urlObj) {
+    let h = (urlObj.hostname || '').toLowerCase();
+    while (h && h.includes('.')) {
+      if (CRYPTOMINER_DOMAINS.has(h)) return 'cryptominer';
+      h = h.slice(h.indexOf('.') + 1);
+    }
+    const href = (urlObj.pathname || '') + (urlObj.search || '');
+    for (const rx of THREAT_URL_PATTERNS) {
+      if (rx.test(href)) return 'cryptominer';
+    }
+    if (urlObj.username && urlObj.protocol === 'https:' && !/^(localhost|127\.)/.test(urlObj.hostname)) {
+      return 'phishing-auth-url';
+    }
+    return null;
+  }
 
   function isBlocked(urlObj, resourceType) {
     if (resourceType === 'mainFrame') return false;
@@ -77,6 +104,7 @@ function createAdblocker(dataDir) {
 
   return {
     isBlocked,
+    isThreat,
     syncCommunityLists,
     info: () => ({ total: domains.size, updated: lastUpdated }),
   };

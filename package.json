@@ -11,7 +11,8 @@
     "icon": "electron scripts/make-icon.js",
     "dist": "electron-builder --mac --dir",
     "dist:dmg": "electron-builder --mac dmg",
-    "dist:win": "electron-builder --win",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:win:dir": "electron-builder --win --x64 --dir",
     "dist:linux": "electron-builder --linux AppImage"
   },
   "dependencies": {
@@ -26,8 +27,9 @@
     "productName": "Fray",
     "copyright": "Fray",
     "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main/**", "src/**", "build/icon.png", "node_modules/**", "package.json"],
+    "files": ["main/**", "src/**", "build/icon.png", "build/icon.ico", "node_modules/**", "package.json"],
     "asarUnpack": ["main/bin/**"],
+    "electronLanguages": ["en"],
     "icon": "build/icon.png",
     "mac": {
       "category": "public.app-category.productivity",
@@ -42,7 +44,24 @@
         "CFBundleURLTypes": [{ "CFBundleURLName": "Web URL", "CFBundleURLSchemes": ["http", "https"] }]
       }
     },
-    "win": { "target": ["nsis"] },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "Fray-Setup-${version}-x64.exe",
+      "files": ["!main/bin/WaliListen.app/**"],
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Fray",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
     "linux": { "target": ["AppImage"], "category": "Network" }
   }
 }

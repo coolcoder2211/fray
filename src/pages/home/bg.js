@@ -92,6 +92,54 @@
           phase: Math.random() * Math.PI * 2,
         });
       }
+    } else if (mode === 'sakura') {
+      const count = Math.min(54, Math.max(26, Math.floor((w * h) / 24000)));
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: -0.35 - Math.random() * 0.65,
+          vy: 0.45 + Math.random() * 0.75,
+          sz: 5 + Math.random() * 7.5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.035,
+          sway: Math.random() * Math.PI * 2,
+          pink: i % 3,
+        });
+      }
+    } else if (mode === 'rain') {
+      const count = Math.min(95, Math.max(48, Math.floor(w / 14)));
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          len: 14 + Math.random() * 24,
+          vy: 6.5 + Math.random() * 7.5,
+          a: 0.14 + Math.random() * 0.28,
+        });
+      }
+    } else if (mode === 'bokeh') {
+      for (let i = 0; i < 28; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.28,
+          vy: -0.12 - Math.random() * 0.22,
+          r: 22 + Math.random() * 78,
+          phase: Math.random() * Math.PI * 2,
+          tone: i % 3,
+        });
+      }
+    } else if (mode === 'nebula') {
+      for (let i = 0; i < 110; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: 0.6 + Math.random() * 1.6,
+          phase: Math.random() * Math.PI * 2,
+          spd: 0.6 + Math.random() * 1.6,
+        });
+      }
     }
   }
   let mx = -9999; let my = -9999;
@@ -567,7 +615,222 @@
     }
   }
 
+  function drawSakura(t, dt) {
+    const light = isLight();
+    const g = ctx.createLinearGradient(0, 0, w * 0.35, h);
+    if (light) {
+      g.addColorStop(0, '#fff5f8');
+      g.addColorStop(0.55, '#fce7f3');
+      g.addColorStop(1, '#f5d0fe');
+    } else {
+      g.addColorStop(0, '#170d16');
+      g.addColorStop(0.55, '#1e101d');
+      g.addColorStop(1, '#0e0a14');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    const cols = light
+      ? ['rgba(244,114,182,.65)', 'rgba(251,182,206,.75)', 'rgba(236,72,153,.48)']
+      : ['rgba(244,114,182,.55)', 'rgba(251,207,232,.42)', 'rgba(232,121,249,.45)'];
+    for (const p of particles) {
+      const breeze = mx > 0 ? ((mx / w) - 0.5) * 0.8 : 0;
+      p.x += (p.vx + Math.sin(t * 1.1 + p.sway) * 0.45 + breeze) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vrot * dt;
+      if (p.y > h + 24) { p.y = -20; p.x = Math.random() * (w + 120); }
+      if (p.x < -30) p.x = w + 24;
+      if (p.x > w + 40) p.x = -24;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = cols[p.pink];
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.sz, p.sz * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawRain(t, dt) {
+    const light = isLight();
+    const a1 = accentRgb();
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    if (light) {
+      g.addColorStop(0, '#dbe6f2');
+      g.addColorStop(1, '#edf2f7');
+    } else {
+      g.addColorStop(0, '#0a1019');
+      g.addColorStop(0.6, '#0d1522');
+      g.addColorStop(1, '#080c14');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.lineCap = 'round';
+    for (const p of particles) {
+      p.y += p.vy * dt;
+      p.x -= p.vy * 0.12 * dt;
+      if (p.y > h + 30) { p.y = -30 - Math.random() * 80; p.x = Math.random() * (w + 160); }
+      ctx.strokeStyle = light ? `rgba(${a1},${(p.a * 0.85).toFixed(3)})` : `rgba(186,214,255,${p.a.toFixed(3)})`;
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.len * 0.12, p.y + p.len);
+      ctx.stroke();
+    }
+    // Soft ambient glass mist glow
+    const mg = ctx.createRadialGradient(w * 0.5, h * 0.25, 0, w * 0.5, h * 0.25, w * 0.55);
+    mg.addColorStop(0, `rgba(${a1},${light ? 0.08 : 0.07})`);
+    mg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  function drawBokeh(t, dt) {
+    const light = isLight();
+    const a1 = accentRgb();
+    const a2 = accent2Rgb();
+    ctx.fillStyle = light ? '#f5f4f0' : '#0b0c12';
+    ctx.fillRect(0, 0, w, h);
+    for (const p of particles) {
+      p.x += (p.vx + Math.sin(t * 0.35 + p.phase) * 0.15) * dt;
+      p.y += p.vy * dt;
+      if (p.y < -p.r) { p.y = h + p.r; p.x = Math.random() * w; }
+      if (p.x < -p.r) p.x = w + p.r;
+      if (p.x > w + p.r) p.x = -p.r;
+      const pulse = 0.72 + 0.28 * Math.sin(t * 0.7 + p.phase);
+      const col = p.tone === 0 ? a1 : p.tone === 1 ? a2 : (light ? '245,158,11' : '251,191,36');
+      const g = ctx.createRadialGradient(p.x, p.y, p.r * 0.12, p.x, p.y, p.r);
+      g.addColorStop(0, `rgba(${col},${(pulse * (light ? 0.18 : 0.15)).toFixed(3)})`);
+      g.addColorStop(0.75, `rgba(${col},${(pulse * (light ? 0.09 : 0.07)).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawNebula(t) {
+    const light = isLight();
+    const a1 = accentRgb();
+    const a2 = accent2Rgb();
+    ctx.fillStyle = light ? '#eef2fb' : '#060711';
+    ctx.fillRect(0, 0, w, h);
+    const px = mx > 0 ? (mx / w - 0.5) * 32 : 0;
+    const py = my > 0 ? (my / h - 0.5) * 24 : 0;
+    const clouds = [
+      { cx: w * 0.28 + Math.sin(t * 0.18) * 65 + px, cy: h * 0.35 + Math.cos(t * 0.14) * 45 + py, r: w * 0.42, c: a1, a: light ? 0.18 : 0.22 },
+      { cx: w * 0.72 + Math.cos(t * 0.16) * 70 - px, cy: h * 0.62 + Math.sin(t * 0.15) * 50 - py, r: w * 0.44, c: a2, a: light ? 0.16 : 0.20 },
+      { cx: w * 0.52 + Math.sin(t * 0.22 + 1) * 55, cy: h * 0.48 + Math.cos(t * 0.19) * 40, r: w * 0.34, c: '168,85,247', a: light ? 0.11 : 0.16 },
+    ];
+    for (const cl of clouds) {
+      const g = ctx.createRadialGradient(cl.cx, cl.cy, 0, cl.cx, cl.cy, cl.r);
+      g.addColorStop(0, `rgba(${cl.c},${cl.a})`);
+      g.addColorStop(0.55, `rgba(${cl.c},${(cl.a * 0.35).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+    for (const s of particles) {
+      const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * s.spd + s.phase));
+      ctx.fillStyle = light ? `rgba(30,41,59,${(tw * 0.35).toFixed(3)})` : `rgba(241,245,255,${(tw * 0.75).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawSynthsun(t) {
+    const light = isLight();
+    const a1 = accentRgb();
+    const a2 = accent2Rgb();
+    const horizon = h * 0.58;
+    const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+    if (light) {
+      sky.addColorStop(0, '#eef2ff');
+      sky.addColorStop(0.6, '#fce7f3');
+      sky.addColorStop(1, '#fed7aa');
+    } else {
+      sky.addColorStop(0, '#090418');
+      sky.addColorStop(0.55, '#1e0b36');
+      sky.addColorStop(1, '#4c1444');
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, horizon);
+
+    // Sliced retro sun
+    const sunR = Math.min(w, h) * 0.19;
+    const sx = w * 0.5;
+    const sy = horizon - sunR * 0.28;
+    const sg = ctx.createLinearGradient(sx, sy - sunR, sx, sy + sunR);
+    sg.addColorStop(0, '#fde047');
+    sg.addColorStop(0.55, '#fb7185');
+    sg.addColorStop(1, '#c026d3');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(sx, sy, sunR, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = sg;
+    ctx.fillRect(sx - sunR, sy - sunR, sunR * 2, sunR * 2);
+    ctx.fillStyle = light ? '#fed7aa' : '#2a0d3a';
+    for (let i = 0; i < 6; i++) {
+      const yy = sy + sunR * (0.12 + i * 0.145);
+      ctx.fillRect(sx - sunR, yy, sunR * 2, 2.2 + i * 1.4);
+    }
+    ctx.restore();
+
+    // Ground plane & perspective neon grid
+    ctx.fillStyle = light ? '#f4effa' : '#090516';
+    ctx.fillRect(0, horizon, w, h - horizon);
+    ctx.strokeStyle = light ? `rgba(${a1},0.22)` : `rgba(${a2},0.28)`;
+    ctx.lineWidth = 1;
+    const speed = (t * 0.45) % 1;
+    for (let i = 0; i < 14; i++) {
+      const p = (i + speed) / 14;
+      const y = horizon + Math.pow(p, 2.2) * (h - horizon);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    for (let i = -9; i <= 9; i++) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5 + i * 26, horizon);
+      ctx.lineTo(w * 0.5 + i * 190, h);
+      ctx.stroke();
+    }
+  }
+
+  function drawPrism(t) {
+    const light = isLight();
+    const a1 = accentRgb();
+    const a2 = accent2Rgb();
+    ctx.fillStyle = light ? '#f7f9fc' : '#090b12';
+    ctx.fillRect(0, 0, w, h);
+    const ribbons = [
+      { col: a1, phase: 0, amp: h * 0.14, yBase: h * 0.34, width: h * 0.24 },
+      { col: a2, phase: 1.7, amp: h * 0.12, yBase: h * 0.52, width: h * 0.22 },
+      { col: '167,139,250', phase: 3.1, amp: h * 0.11, yBase: h * 0.66, width: h * 0.20 },
+    ];
+    for (const r of ribbons) {
+      const g = ctx.createLinearGradient(0, r.yBase - r.width, w, r.yBase + r.width);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.35, `rgba(${r.col},${light ? 0.14 : 0.16})`);
+      g.addColorStop(0.65, `rgba(${r.col},${light ? 0.19 : 0.21})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 28) {
+        const y = r.yBase + Math.sin(x * 0.0032 + t * 0.42 + r.phase) * r.amp + Math.cos(x * 0.0018 - t * 0.25) * (r.amp * 0.45);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
   let lastFrame = 0;
+  let simTime = 0;
+  let speedMult = 1;
   function loop(now) {
     if (!mode) return;
     raf = requestAnimationFrame(loop);
@@ -575,9 +838,11 @@
     if (document.hidden) { lastFrame = now; return; }
     const elapsed = now - lastFrame;
     if (elapsed < 15.5) return;
-    const dtScale = Math.min(2.2, elapsed / 16.67);
     lastFrame = now;
-    const t = (now - t0) / 1000;
+    const rawDt = Math.min(2.2, elapsed / 16.67);
+    const dtScale = rawDt * speedMult;
+    simTime += (elapsed / 1000) * speedMult;
+    const t = simTime;
     if (mode === 'silk') drawSilk(t);
     else if (mode === 'stars') drawStars(t);
     else if (mode === 'tide') drawTide(t);
@@ -592,10 +857,20 @@
     else if (mode === 'lava') drawLava(t, dtScale);
     else if (mode === 'hex') drawHex(t);
     else if (mode === 'radar') drawRadar(t);
+    else if (mode === 'sakura') drawSakura(t, dtScale);
+    else if (mode === 'rain') drawRain(t, dtScale);
+    else if (mode === 'bokeh') drawBokeh(t, dtScale);
+    else if (mode === 'nebula') drawNebula(t);
+    else if (mode === 'synthsun') drawSynthsun(t);
+    else if (mode === 'prism') drawPrism(t);
   }
 
   window.fluxBg = {
-    ANIMATED: ['silk', 'aurora', 'cybernet', 'warp', 'lava', 'hex', 'radar', 'waves', 'grid', 'matrix', 'stars', 'tide', 'drift', 'atmo'],
+    ANIMATED: ['silk', 'aurora', 'prism', 'sakura', 'rain', 'bokeh', 'nebula', 'synthsun', 'cybernet', 'warp', 'lava', 'hex', 'radar', 'waves', 'grid', 'matrix', 'stars', 'tide', 'drift', 'atmo'],
+    setSpeed(mult) {
+      const m = Number(mult);
+      speedMult = Number.isFinite(m) ? Math.max(0, Math.min(2.5, m)) : 1;
+    },
     set(next) {
       refreshThemeCache();
       const anim = this.ANIMATED.includes(next) ? next : null;

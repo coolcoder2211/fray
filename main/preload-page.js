@@ -25,6 +25,33 @@ if (location.protocol === 'https:' || location.protocol === 'http:') {
           }
         } catch {}
         try { if (!window.chrome) window.chrome = {}; } catch {}
+        // Fray Security Hardening: block Battery API fingerprinting, normalize hardware clues, and guard local IP WebRTC leaks
+        try { if (navigator.getBattery) Object.defineProperty(Navigator.prototype, 'getBattery', { value: undefined, configurable: true }); } catch {}
+        try { if ('deviceMemory' in navigator) Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 8, configurable: true }); } catch {}
+        try { if ('hardwareConcurrency' in navigator) Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 8, configurable: true }); } catch {}
+        try {
+          const OrigRTC = window.RTCPeerConnection;
+          if (OrigRTC) {
+            const PatchedRTC = function (cfg, ...rest) {
+              const safeCfg = cfg && typeof cfg === 'object' ? { ...cfg, iceTransportPolicy: cfg.iceTransportPolicy || 'all' } : cfg;
+              const pc = new OrigRTC(safeCfg, ...rest);
+              const origAdd = pc.addEventListener.bind(pc);
+              pc.addEventListener = function (type, listener, opts) {
+                if (type === 'icecandidate' && typeof listener === 'function') {
+                  return origAdd(type, function (ev) {
+                    const cand = ev?.candidate?.candidate || '';
+                    if (cand && /typ host\b/i.test(cand) && /(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\.local)/i.test(cand)) return;
+                    return listener.call(this, ev);
+                  }, opts);
+                }
+                return origAdd(type, listener, opts);
+              };
+              return pc;
+            };
+            PatchedRTC.prototype = OrigRTC.prototype;
+            window.RTCPeerConnection = PatchedRTC;
+          }
+        } catch {}
       })();`).catch(() => {});
     }
   } catch { /* ignore */ }

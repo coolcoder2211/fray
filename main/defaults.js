@@ -27,7 +27,13 @@ module.exports = {
     wallpaperUrl: '',
     bgColorA: '#131722',
     bgColorB: '#090b10',
+    bgColorC: '#1e3a8a',
+    bgGradType: 'linear',     // linear | radial | mesh
     bgAngle: 145,
+    bgSpeed: 100,             // 0..200 (%)
+    bgBright: 100,            // 50..150 (%)
+    bgContrast: 100,          // 60..160 (%)
+    cursorAura: 'none',       // none | soft | spotlight | prism
     dim: 0.15,
     blur: 0,
     vignette: 0,
@@ -35,12 +41,15 @@ module.exports = {
     bgPattern: 'none',        // none | dots | grid | diag | scan | cross
     bgHue: 0,                 // 0..360
     bgSat: 100,               // 0..200
-    layout: 'center',         // center | left | split | bottom | compact | dock
+    layout: 'center',         // center | left | split | bottom | compact | dock | dashboard | focus
     stageSpacing: 'normal',   // tight | normal | spacious
     bentoCols: 'auto',        // auto | 2 | 3 | 4
     cardStyle: 'glass',       // glass | solid | outline | brutal | neumorph | ghost
     cardRadius: 17,           // 0..32
     cardOpacity: 72,          // 0..100
+    cardBlur: 20,             // 0..36
+    cardBorderGlow: 0,        // 0..100
+    cardHover: 'lift',        // lift | glow | tilt | scale | none
     customTextOn: false,
     customTextColor: '#f4f4f6',
     customCardOn: false,
@@ -48,16 +57,25 @@ module.exports = {
     font: 'system',           // system | editorial | mono | rounded | geometric | condensed | custom
     customFont: '',
     topBarMode: 'visible',    // visible | hover | hidden
+    heroBadge: 'none',        // none | fray | monogram | image
+    heroBadgeText: 'FRAY',
+    heroBadgeUrl: '',
     clock24: false,
-    clockStyle: 'thin',       // thin | medium | bold | serif | mono | stacked | analog
+    clockStyle: 'thin',       // thin | medium | bold | serif | mono | stacked | analog | flip | neon | minimal-bar
     clockScale: 100,          // 60..180 (%)
+    clockSpacing: 0,          // -4..20 (px)
+    clockShadow: 0,           // 0..100 (%)
     clockGradient: false,
+    dateFormat: 'full',       // full | short | iso | minimal | hidden
     showGreeting: true,
     searchStyle: 'glass',     // glass | pill | minimal | outline | brutal | terminal
     searchWidth: 600,         // 360..840
+    searchHeight: 50,         // 42..64
+    searchGlow: false,
     searchPlaceholder: '',
     shortcutStyle: 'squircle',// squircle | circle | square | pill | minimal | brutal
     shortcutSize: 'md',       // sm | md | lg
+    shortcutCols: 'auto',     // auto | 4 | 6 | 8 | 10
     shortcutHover: 'pop',     // lift | pop | tilt | glow | none
     shortcutLabels: true,
     customGreeting: '',
@@ -66,7 +84,9 @@ module.exports = {
     name: '',
     city: '',
     units: 'celsius',
-    widgets: { clock: true, search: true, shortcuts: true, calendar: true, weather: false, news: false, stats: true, timer: true, todo: false, notes: false, quote: false, world: false, bookmarks: false },
+    savedPresets: [],
+    widgetOrder: ['calendar', 'weather', 'news', 'timer', 'countdown', 'habits', 'calc', 'year', 'todo', 'notes', 'quote', 'world', 'bookmarks', 'stats'],
+    widgets: { clock: true, search: true, shortcuts: true, calendar: true, weather: false, news: false, stats: true, timer: true, countdown: false, habits: false, calc: false, year: false, todo: false, notes: false, quote: false, world: false, bookmarks: false },
     order: ['weather', 'todo', 'notes', 'stats', 'quote'],
     shortcuts: [
       { title: 'YouTube', url: 'https://youtube.com' },
@@ -93,7 +113,23 @@ module.exports = {
     systemPrompt: '',
     pageContext: true,
   },
-  privacy: { adblock: true, cosmetic: true, cookieBanners: true, gpc: true, httpsUpgrade: false, cleanCopy: true, saveHistory: true, fingerprintShield: true, cookieAutoDestruct: false, allowlist: [] },
+  privacy: {
+    adblock: true,
+    cosmetic: true,
+    cookieBanners: true,
+    gpc: true,
+    httpsUpgrade: true,
+    phishingGuard: true,
+    blockLocalhostScan: true,
+    trimReferrer: true,
+    stripUrlTrackers: true,
+    webrtcGuard: true,
+    cleanCopy: true,
+    saveHistory: true,
+    fingerprintShield: true,
+    cookieAutoDestruct: false,
+    allowlist: [],
+  },
   tabs: { sleepMinutes: 30, autoPip: true, glance: true, restoreSession: true, newTabTop: true, confirmQuitMany: false },
   reader: { paper: 'auto', font: 'serif', size: 19 },
   audio: {

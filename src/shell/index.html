@@ -30,6 +30,14 @@
         <div id="pinned-exts"></div>
         <button class="ib xs" id="btn-media-hub" hidden data-tip="Live Media Controls Hub"></button>
         <button class="ib xs" id="btn-ext" hidden data-tip="Extensions"></button>
+        <button class="ib xs dl-tb-btn" id="btn-dl" data-tip="Downloads (⌘⇧J)" aria-label="Downloads">
+          <svg class="dl-ring-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="dl-ring-bg" cx="12" cy="12" r="9.5" />
+            <circle class="dl-ring-fg" cx="12" cy="12" r="9.5" />
+          </svg>
+          <span class="dl-tb-ic"></span>
+          <span class="dl-tb-badge" hidden></span>
+        </button>
         <button class="ib xs" id="btn-key" hidden data-tip="Autofill saved password"></button>
         <button class="ib xs url-copy" id="btn-copy" hidden data-tip="Copy URL (⌘⇧C)"></button>
         <button class="ib xs" id="btn-shield" data-tip="Fray Shield"></button>
@@ -160,6 +168,7 @@
   <div id="cc-pop" hidden></div>
   <div id="profile-pop" hidden></div>
   <div id="ext-pop" hidden></div>
+  <div id="dl-pop" hidden></div>
   <div id="media-hub-pop" hidden></div>
   <div id="nav-hist-pop" hidden></div>
   <div id="tab-preview" hidden></div>

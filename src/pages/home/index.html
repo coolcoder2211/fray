@@ -15,6 +15,7 @@
   <div id="bg-pattern"></div>
   <div id="bg-vignette"></div>
   <div id="bg-grain"></div>
+  <div id="bg-aura" hidden></div>
 
   <header class="top-bar" id="top-bar">
     <button class="shield-pill" id="btn-shield-pill" title="Fray Shield — Privacy & Ad Blocking">
@@ -55,6 +56,7 @@
   <main id="stage">
     <div id="hero-col" class="hero-col">
       <section id="sec-clock" class="hero">
+        <div id="hero-badge" class="hero-badge" hidden></div>
         <div id="clock" title="Click to switch 12-hour / 24-hour clock">12:00</div>
         <svg id="clock-analog" class="clock-analog" viewBox="0 0 120 120" hidden title="Click to switch clock style">
           <circle class="ca-ring" cx="60" cy="60" r="54" />
@@ -156,6 +158,11 @@
           <div id="accent-row" class="accent-row"></div>
         </div>
         <div class="d-group">
+          <label class="sec-label">My Saved Homescreen Looks</label>
+          <div id="saved-looks-list" class="saved-looks-list"></div>
+          <button type="button" id="btn-save-look" class="d-btn primary" style="width:100%">+ Save Current Look</button>
+        </div>
+        <div class="d-group">
           <label class="sec-label">Theme JSON &amp; Reset</label>
           <div class="wp-custom-row">
             <button type="button" id="btn-export-home" class="d-btn" style="flex:1">Copy Theme JSON</button>
@@ -187,6 +194,14 @@
           </div>
         </div>
         <div class="d-group">
+          <label class="sec-label">Hero Emblem / Photo Banner</label>
+          <div class="choice-grid four" id="hero-badge-grid"></div>
+          <div class="wp-custom-row" id="hero-badge-extra" hidden>
+            <input id="hero-badge-in" class="field" placeholder="Monogram / Banner text…" />
+            <button type="button" id="hero-badge-pick" class="d-btn">Image…</button>
+          </div>
+        </div>
+        <div class="d-group">
           <label class="sec-label">Clock &amp; Hero</label>
           <div class="choice-grid three" id="clock-style-grid"></div>
           <div class="slider-row">
@@ -194,6 +209,18 @@
             <input id="clock-scale-range" type="range" min="60" max="175" step="5" />
             <b id="clock-scale-val" class="slider-val">100%</b>
           </div>
+          <div class="slider-row">
+            <span>Letter Spacing</span>
+            <input id="clock-sp-range" type="range" min="-4" max="20" step="1" />
+            <b id="clock-sp-val" class="slider-val">0px</b>
+          </div>
+          <div class="slider-row">
+            <span>Clock Glow / Shadow</span>
+            <input id="clock-sh-range" type="range" min="0" max="100" step="5" />
+            <b id="clock-sh-val" class="slider-val">0%</b>
+          </div>
+          <label class="sec-label" style="margin-top:4px">Date Format</label>
+          <div class="choice-grid three" id="date-fmt-grid"></div>
           <label class="toggle-row">
             <span>24-hour clock</span>
             <input id="clock24-cb" type="checkbox" class="switch" />
@@ -221,6 +248,15 @@
             <input id="search-width-range" type="range" min="360" max="840" step="20" />
             <b id="search-width-val" class="slider-val">600px</b>
           </div>
+          <div class="slider-row">
+            <span>Search Height</span>
+            <input id="search-h-range" type="range" min="42" max="64" step="2" />
+            <b id="search-h-val" class="slider-val">50px</b>
+          </div>
+          <label class="toggle-row">
+            <span>Accent search glow</span>
+            <input id="search-glow-cb" type="checkbox" class="switch" />
+          </label>
           <input id="search-ph-in" class="field" placeholder="Custom search placeholder…" />
           <select id="engine-sel" class="field"></select>
         </div>
@@ -345,6 +381,18 @@
             <input id="card-op-range" type="range" min="0" max="100" step="2" />
             <b id="card-op-val" class="slider-val">72%</b>
           </div>
+          <div class="slider-row">
+            <span>Card Glass Blur</span>
+            <input id="card-blur-range" type="range" min="0" max="36" step="2" />
+            <b id="card-blur-val" class="slider-val">20px</b>
+          </div>
+          <div class="slider-row">
+            <span>Card Accent Glow</span>
+            <input id="card-glow-range" type="range" min="0" max="100" step="5" />
+            <b id="card-glow-val" class="slider-val">0%</b>
+          </div>
+          <label class="sec-label" style="margin-top:4px">Widget Hover Motion</label>
+          <div class="choice-grid three" id="card-hover-grid"></div>
           <div class="grad-pick-row" style="margin-top:4px">
             <label class="color-pill"><input type="color" id="home-txt-col" /><span>Text</span></label>
             <label class="color-pill"><input type="color" id="home-card-col" /><span>Surface</span></label>
@@ -364,6 +412,8 @@
             <button type="button" data-v="md">Medium</button>
             <button type="button" data-v="lg">Large</button>
           </div>
+          <label class="sec-label" style="margin-top:4px">Shortcuts Per Row</label>
+          <div class="choice-grid four" id="sc-cols-grid"></div>
           <label class="sec-label" style="margin-top:4px">Hover Animation</label>
           <div class="choice-grid three" id="sc-hover-grid"></div>
           <label class="toggle-row">
@@ -387,10 +437,16 @@
           <div id="wp-static-grid" class="wp-grid"></div>
         </div>
         <div class="d-group">
-          <label class="sec-label">Custom 2-Color Gradient</label>
+          <label class="sec-label">Custom 3-Color &amp; Mesh Gradient</label>
+          <div class="seg-row" id="grad-type-seg">
+            <button type="button" data-v="linear">Linear</button>
+            <button type="button" data-v="radial">Radial</button>
+            <button type="button" data-v="mesh">3-Color Mesh</button>
+          </div>
           <div class="grad-pick-row">
-            <label class="color-pill"><input type="color" id="bg-col-a" /><span>Color A</span></label>
-            <label class="color-pill"><input type="color" id="bg-col-b" /><span>Color B</span></label>
+            <label class="color-pill"><input type="color" id="bg-col-a" /><span>A</span></label>
+            <label class="color-pill"><input type="color" id="bg-col-b" /><span>B</span></label>
+            <label class="color-pill"><input type="color" id="bg-col-c" /><span>C</span></label>
             <button type="button" id="btn-use-grad" class="d-btn">Apply</button>
           </div>
           <div class="slider-row">
@@ -437,6 +493,23 @@
             <input id="sat-range" type="range" min="0" max="200" step="5" />
             <b id="sat-val" class="slider-val">100%</b>
           </div>
+          <div class="slider-row">
+            <span>Animation Speed</span>
+            <input id="bg-speed-range" type="range" min="0" max="200" step="10" />
+            <b id="bg-speed-val" class="slider-val">100%</b>
+          </div>
+          <div class="slider-row">
+            <span>Brightness</span>
+            <input id="bg-bright-range" type="range" min="50" max="150" step="5" />
+            <b id="bg-bright-val" class="slider-val">100%</b>
+          </div>
+          <div class="slider-row">
+            <span>Contrast</span>
+            <input id="bg-contrast-range" type="range" min="60" max="160" step="5" />
+            <b id="bg-contrast-val" class="slider-val">100%</b>
+          </div>
+          <label class="sec-label" style="margin-top:4px">Interactive Cursor Aura</label>
+          <div class="choice-grid four" id="cursor-aura-grid"></div>
           <label class="sec-label" style="margin-top:4px">Geometric Pattern Overlay</label>
           <div class="choice-grid three" id="pattern-grid"></div>
           <label class="toggle-row">
@@ -449,8 +522,9 @@
       <!-- TAB 5: WIDGETS -->
       <div class="d-pane" data-pane="widgets" hidden>
         <div class="d-group">
-          <label class="sec-label">Visible Widgets (Mix &amp; Match)</label>
+          <label class="sec-label">Visible Widgets (Drag Cards to Reorder)</label>
           <div id="widget-toggles" class="toggles"></div>
+          <button type="button" id="btn-reset-worder" class="d-btn" style="width:100%;margin-top:4px">Reset Widget Order</button>
         </div>
         <div class="d-group">
           <label class="sec-label">Weather Location</label>

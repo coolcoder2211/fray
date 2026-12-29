@@ -18,7 +18,21 @@ F.partition = F.isGuest
       ? `persist:flux-p-${F.profileId}`
       : 'persist:flux';
 F.isMac = N.platform === 'darwin';
+F.isWin = N.platform === 'win32';
 F.mod = F.isMac ? '⌘' : 'Ctrl+';
+F.altMod = F.isMac ? '⌥' : 'Alt+';
+F.shiftMod = F.isMac ? '⇧' : 'Shift+';
+F.fmtKeys = (s) => {
+  if (F.isMac) return String(s ?? '');
+  return String(s ?? '')
+    .replace(/⌘⇧/g, 'Ctrl+Shift+')
+    .replace(/⌥⌘/g, 'Alt+Ctrl+')
+    .replace(/⇧⌥/g, 'Shift+Alt+')
+    .replace(/⌘/g, 'Ctrl+')
+    .replace(/⌥/g, 'Alt+')
+    .replace(/⇧/g, 'Shift+')
+    .replace(/\+\+/g, '+');
+};
 
 F.$ = (s, r = document) => r.querySelector(s);
 F.$$ = (s, r = document) => [...r.querySelectorAll(s)];

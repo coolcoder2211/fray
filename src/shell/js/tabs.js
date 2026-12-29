@@ -445,7 +445,16 @@
     wv.addEventListener('did-start-loading', () => { tab.loading = true; setProgress(25); render(); });
     wv.addEventListener('did-stop-loading', () => { tab.loading = false; setProgress(100); navState(); render(); });
     wv.addEventListener('did-start-navigation', (e) => {
-      if (e.isMainFrame && !e.isInPlace && !e.isSameDocument) { tab.blocked = 0; tab.reader = false; setProgress(15); }
+      if (e.isMainFrame && !e.isInPlace && !e.isSameDocument) {
+        tab.blocked = 0;
+        tab.reader = false;
+        if (tab.playing || F.mediaTab === tab.id) {
+          tab.playing = false;
+          if (F.mediaTab === tab.id) F.mediaTab = null;
+          F.audio?.syncAdaptive?.();
+        }
+        setProgress(15);
+      }
     });
     wv.addEventListener('load-commit', (e) => { if (e.isMainFrame) setProgress(60); });
     wv.addEventListener('did-navigate', (e) => {
@@ -463,8 +472,55 @@
       const fav = e.favicons?.[0];
       if (fav && !tab.url.startsWith('flux://')) { tab.favicon = fav; updateHistoryMeta(tab); F.changed(); }
     });
-    wv.addEventListener('media-started-playing', () => { tab.playing = true; F.mediaTab = tab.id; F.audio?.syncAdaptive?.(); F.changed(); });
-    wv.addEventListener('media-paused', () => { tab.playing = false; F.audio?.syncAdaptive?.(); render(); });
+    let mediaCheckTimer = 0;
+    const syncRealAudio = async () => {
+      if (tab.sleeping || !wv.isConnected) return;
+      let audible = false;
+      try {
+        if (typeof wv.isCurrentlyAudible === 'function' && wv.isCurrentlyAudible()) audible = true;
+      } catch { /* ignore */ }
+      if (!audible) {
+        try {
+          audible = await wv.executeJavaScript(`(() => {
+            const list = [...document.querySelectorAll('audio, video')];
+            for (const m of list) {
+              if (m.paused || m.ended || m.muted || m.volume === 0) continue;
+              if (m.tagName === 'AUDIO') return true;
+              const hasAudioTrack = (typeof m.webkitAudioDecodedByteCount === 'number' && m.webkitAudioDecodedByteCount > 0)
+                || (m.audioTracks && m.audioTracks.length > 0)
+                || Boolean(m.mozHasAudio);
+              if (hasAudioTrack) return true;
+            }
+            return false;
+          })()`).catch(() => false);
+        } catch { audible = false; }
+      }
+      if (audible) {
+        if (!tab.playing || F.mediaTab !== tab.id) {
+          tab.playing = true;
+          F.mediaTab = tab.id;
+          F.audio?.syncAdaptive?.();
+          F.changed();
+        }
+      } else if (tab.playing) {
+        tab.playing = false;
+        if (F.mediaTab === tab.id) F.mediaTab = null;
+        F.audio?.syncAdaptive?.();
+        render();
+      }
+    };
+    wv.addEventListener('media-started-playing', () => {
+      clearTimeout(mediaCheckTimer);
+      syncRealAudio();
+      mediaCheckTimer = setTimeout(syncRealAudio, 420);
+    });
+    wv.addEventListener('media-paused', () => {
+      clearTimeout(mediaCheckTimer);
+      tab.playing = false;
+      if (F.mediaTab === tab.id) F.mediaTab = null;
+      F.audio?.syncAdaptive?.();
+      render();
+    });
     wv.addEventListener('update-target-url', (e) => F.emit('hover-url', e.url, tab));
     wv.addEventListener('found-in-page', (e) => F.emit('found', e.result, tab));
     wv.addEventListener('enter-html-full-screen', () => { F.htmlFsTab = tab.id; document.body.classList.add('html-fs'); F.layout(); });

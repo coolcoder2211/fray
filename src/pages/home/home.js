@@ -25,6 +25,12 @@
   const ANIM_WPS = [
     { id: 'silk', label: 'Silk', bg: 'linear-gradient(155deg,#242429,#0d0d0f)' },
     { id: 'aurora', label: 'Aurora', bg: 'linear-gradient(155deg,#0f3443,#34e89e)' },
+    { id: 'prism', label: 'Prism Glass', bg: 'linear-gradient(135deg,#e0f2fe,#a78bfa,#38bdf8)' },
+    { id: 'sakura', label: 'Sakura', bg: 'linear-gradient(145deg,#fce7f3,#f472b6)' },
+    { id: 'rain', label: 'Raindrops', bg: 'linear-gradient(180deg,#1e293b,#0a1019)' },
+    { id: 'bokeh', label: 'Bokeh', bg: 'radial-gradient(circle at 35% 35%,#f59e0b,#1e1b4b)' },
+    { id: 'nebula', label: 'Nebula', bg: 'radial-gradient(circle at 40% 40%,#7c3aed,#060711)' },
+    { id: 'synthsun', label: 'Outrun Sun', bg: 'linear-gradient(180deg,#2e1065,#fb7185,#090516)' },
     { id: 'cybernet', label: 'Neural', bg: 'linear-gradient(155deg,#13233d,#080a10)' },
     { id: 'warp', label: 'Warp 3D', bg: 'radial-gradient(circle at 50% 50%,#2563eb,#060814)' },
     { id: 'lava', label: 'Lava Lamp', bg: 'linear-gradient(145deg,#ec4899,#6366f1)' },
@@ -184,6 +190,50 @@
         studio: { accent2: '#f43f5e', glow: 68, uiRadius: 6, frameGap: 6, uiFont: 'mono', tabStyle: 'glowbar', urlBarStyle: 'outline', urlAlign: 'left', tabClose: 'always', showTabTitles: true, showFavicons: true, customBgOn: true, customBg: '#0a0717', customSurfaceOn: true, customSurface: '#130c29', customFgOn: false, shader: 'none' },
       },
     },
+    {
+      id: 'liquid-glass', isNew: true, name: 'Liquid Glass', desc: 'Iridescent Prism daylight, 32px glass & flip clock',
+      prevBg: 'linear-gradient(135deg,#e0f2fe,#e9d5ff,#bae6fd)', prevFg: '#0f172a',
+      patch: {
+        theme: 'light', accent: '#0284c7',
+        tabLayout: 'horizontal', sidebarRight: false, sidebarDensity: 'default', sidebarWidth: 248,
+        sidebarGradient: 'coastal', sidebarGradStrength: 0.72, sidebarGrain: false, compact: false, pageRadius: 16, floatingContent: true,
+        home: { layout: 'center', wallpaper: 'prism', cursorAura: 'prism', cardStyle: 'glass', cardRadius: 24, cardOpacity: 62, cardBlur: 32, cardBorderGlow: 20, cardHover: 'tilt', font: 'system', heroBadge: 'fray', clockStyle: 'flip', clockScale: 105, clockGradient: false, searchStyle: 'pill', searchWidth: 620, searchHeight: 54, searchGlow: true, shortcutStyle: 'squircle', shortcutSize: 'md', shortcutHover: 'pop', shortcutLabels: true, dim: 0, blur: 0, vignette: 0, grain: false, widgets: { clock: true, search: true, shortcuts: true, calendar: true, timer: true, year: true, stats: false, weather: false, news: false, countdown: false, habits: false, calc: false, todo: false, notes: false, quote: false, world: false, bookmarks: false } },
+        studio: { accent2: '#a78bfa', glow: 14, uiRadius: 14, frameGap: 8, uiFont: 'system', tabStyle: 'pill', urlBarStyle: 'glass', urlAlign: 'center', shader: 'none' },
+      },
+    },
+    {
+      id: 'rainy-cafe', isNew: true, name: 'Rainy Café', desc: 'Live Raindrops, warm focus dashboard & habits',
+      prevBg: 'linear-gradient(180deg,#1e293b,#0a1019)', prevFg: '#fbbf24',
+      patch: {
+        theme: 'dark', accent: '#f59e0b',
+        tabLayout: 'vertical', sidebarRight: false, sidebarDensity: 'cozy', sidebarWidth: 256,
+        sidebarGradient: 'ember', sidebarGradStrength: 0.85, sidebarGrain: true, compact: false, pageRadius: 14, floatingContent: true,
+        home: { layout: 'dashboard', wallpaper: 'rain', cursorAura: 'soft', cardStyle: 'glass', cardRadius: 18, cardOpacity: 68, cardBlur: 24, cardBorderGlow: 10, cardHover: 'lift', font: 'editorial', heroBadge: 'none', clockStyle: 'serif', clockScale: 110, searchStyle: 'glass', searchWidth: 540, searchHeight: 48, searchGlow: false, shortcutStyle: 'squircle', shortcutSize: 'sm', shortcutHover: 'lift', shortcutLabels: true, dim: 0.15, blur: 0, vignette: 0.35, grain: true, widgets: { clock: true, search: true, shortcuts: true, calendar: false, timer: true, habits: true, notes: true, quote: true, year: false, stats: false, weather: true, news: false, countdown: false, calc: false, todo: false, world: false, bookmarks: false } },
+        studio: { accent2: '#fbbf24', glow: 18, uiRadius: 12, frameGap: 8, uiFont: 'editorial', tabStyle: 'pill', urlBarStyle: 'glass', shader: 'none' },
+      },
+    },
+    {
+      id: 'kyoto-sakura', isNew: true, name: 'Kyoto Sakura', desc: 'Falling cherry petals, warm rose & countdown',
+      prevBg: 'linear-gradient(145deg,#fff1f2,#fbcfe8)', prevFg: '#9d174d',
+      patch: {
+        theme: 'light', accent: '#ec4899',
+        tabLayout: 'horizontal', sidebarRight: false, sidebarDensity: 'cozy', sidebarWidth: 252,
+        sidebarGradient: 'rose', sidebarGradStrength: 0.82, sidebarGrain: false, compact: false, pageRadius: 16, floatingContent: true,
+        home: { layout: 'center', wallpaper: 'sakura', cursorAura: 'soft', cardStyle: 'glass', cardRadius: 24, cardOpacity: 74, cardBlur: 24, cardBorderGlow: 15, cardHover: 'scale', font: 'rounded', heroBadge: 'monogram', heroBadgeText: 'KYOTO', clockStyle: 'medium', clockScale: 115, clockGradient: true, searchStyle: 'pill', searchWidth: 560, searchHeight: 50, searchGlow: true, shortcutStyle: 'circle', shortcutSize: 'md', shortcutHover: 'pop', shortcutLabels: true, dim: 0, blur: 0, vignette: 0, grain: false, widgets: { clock: true, search: true, shortcuts: true, calendar: true, countdown: true, year: true, quote: false, stats: false, weather: false, news: false, timer: false, habits: false, calc: false, todo: false, notes: false, world: false, bookmarks: false } },
+        studio: { accent2: '#f472b6', glow: 16, uiRadius: 16, frameGap: 8, uiFont: 'rounded', tabStyle: 'pill', urlBarStyle: 'glass', urlAlign: 'center', shader: 'none' },
+      },
+    },
+    {
+      id: 'outrun-86', isNew: true, name: "Outrun '86", desc: 'Retro sunset grid, glowing neon clock & spotlight',
+      prevBg: 'linear-gradient(180deg,#2e1065,#fb7185,#090516)', prevFg: '#22d3ee',
+      patch: {
+        theme: 'dark', accent: '#ff2e93',
+        tabLayout: 'vertical', sidebarRight: false, sidebarDensity: 'compact', sidebarWidth: 248,
+        sidebarGradient: 'custom', sidebarGradA: '#5b1457', sidebarGradB: '#090516', sidebarGradAngle: 160, sidebarGradStrength: 0.95, sidebarGrain: false, compact: false, pageRadius: 10, floatingContent: true,
+        home: { layout: 'center', wallpaper: 'synthsun', cursorAura: 'spotlight', bgPattern: 'scan', cardStyle: 'outline', cardRadius: 12, cardOpacity: 58, cardBlur: 18, cardBorderGlow: 65, cardHover: 'glow', font: 'geometric', heroBadge: 'monogram', heroBadgeText: 'FRAY · 86', clockStyle: 'neon', clockScale: 120, clockShadow: 65, clockGradient: false, searchStyle: 'pill', searchWidth: 600, searchHeight: 50, searchGlow: true, shortcutStyle: 'square', shortcutSize: 'md', shortcutHover: 'glow', shortcutLabels: true, dim: 0.1, blur: 0, vignette: 0.3, grain: false, widgets: { clock: true, search: true, shortcuts: true, calc: true, countdown: true, stats: true, calendar: false, weather: false, news: false, timer: false, habits: false, year: false, todo: false, notes: false, quote: false, world: false, bookmarks: false } },
+        studio: { accent2: '#00f5d4', glow: 68, uiRadius: 8, frameGap: 6, uiFont: 'geometric', tabStyle: 'glowbar', urlBarStyle: 'outline', shader: 'none' },
+      },
+    },
   ];
 
   const QUOTES = [
@@ -253,9 +303,9 @@
   // Randomize / Surprise Me button (transforms Homescreen + Tab Bar + Sidebar + Shell Style)
   $('#btn-randomize').onclick = () => {
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-    const layouts = ['center', 'left', 'split', 'bottom', 'compact', 'dock'];
+    const layouts = ['center', 'left', 'split', 'bottom', 'compact', 'dock', 'dashboard', 'focus'];
     const cards = ['glass', 'solid', 'outline', 'brutal', 'neumorph', 'ghost'];
-    const clocks = ['thin', 'medium', 'bold', 'serif', 'mono', 'stacked', 'analog'];
+    const clocks = ['thin', 'medium', 'bold', 'serif', 'mono', 'stacked', 'analog', 'flip', 'neon', 'minimal-bar'];
     const searches = ['glass', 'pill', 'minimal', 'outline', 'brutal', 'terminal'];
     const scStyles = ['squircle', 'circle', 'square', 'pill', 'minimal', 'brutal'];
     const fonts = ['system', 'editorial', 'mono', 'rounded', 'geometric', 'condensed'];
@@ -281,6 +331,7 @@
     const sbGradB = isLight ? randHslHex(30, 65, 82, 93) : randHslHex(30, 65, 8, 16);
     const bgColorA = isLight ? randHslHex(25, 65, 86, 95) : randHslHex(30, 70, 12, 24);
     const bgColorB = isLight ? randHslHex(25, 65, 78, 90) : randHslHex(25, 60, 5, 11);
+    const bgColorC = isLight ? randHslHex(30, 70, 80, 92) : randHslHex(35, 75, 10, 22);
     const accent = pick(ACCENTS);
     const accent2 = pick(ACCENTS);
     const sharp = Math.random() > 0.78;
@@ -303,17 +354,27 @@
         layout: pick(layouts),
         cardStyle: pick(cards),
         cardRadius: sharp ? pick([0, 4]) : pick([10, 16, 22, 28]),
+        cardBlur: pick([12, 18, 24, 32]),
+        cardBorderGlow: pick([0, 0, 15, 35, 55]),
+        cardHover: pick(['lift', 'tilt', 'glow', 'scale', 'none']),
         font: chosenFont,
         wallpaper: pick(wps),
         wallpaperUrl: '',
         bgColorA,
         bgColorB,
+        bgColorC,
+        bgGradType: pick(['linear', 'radial', 'mesh']),
         bgAngle: Math.floor(Math.random() * 360),
+        bgSpeed: pick([80, 100, 120]),
+        bgBright: 100,
+        bgContrast: 100,
+        cursorAura: pick(['none', 'none', 'soft', 'spotlight', 'prism']),
         bgPattern: pick(patterns),
         clockStyle: pick(clocks),
         clockScale: pick([85, 100, 115, 130]),
         clockGradient: Math.random() > 0.6,
         searchStyle: pick(searches),
+        searchGlow: Math.random() > 0.5,
         shortcutStyle: pick(scStyles),
         shortcutHover: pick(['lift', 'pop', 'tilt', 'glow']),
         grain: Math.random() > 0.55,
@@ -510,10 +571,20 @@
     } else {
       clkEl.hidden = false;
       anaEl.hidden = true;
+      const hhRaw = S.home.clock24 ? h : (h % 12 || 12);
+      const hh = String(hhRaw).padStart(2, '0');
+      const mm = String(m).padStart(2, '0');
+      const ss = String(sec).padStart(2, '0');
+      const ampm = h >= 12 ? 'PM' : 'AM';
       if (cStyle === 'stacked') {
-        const hh = S.home.clock24 ? String(h).padStart(2, '0') : String(h % 12 || 12).padStart(2, '0');
-        const mm = String(m).padStart(2, '0');
         clkEl.innerHTML = `<span class="clk-hr">${hh}</span><span class="clk-min">${mm}</span>`;
+      } else if (cStyle === 'flip') {
+        clkEl.innerHTML = `<span class="flip-tile">${hh}</span><span class="flip-sep">:</span><span class="flip-tile">${mm}</span>${S.home.showSeconds ? `<span class="flip-sep">:</span><span class="flip-tile">${ss}</span>` : ''}${!S.home.clock24 ? `<span class="flip-ampm">${ampm}</span>` : ''}`;
+      } else if (cStyle === 'minimal-bar') {
+        const opts = { hour: '2-digit', minute: '2-digit', hour12: !S.home.clock24 };
+        if (S.home.showSeconds) opts.second = '2-digit';
+        const dShort = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+        clkEl.textContent = `${now.toLocaleTimeString([], opts)}  ·  ${dShort}`;
       } else {
         const opts = { hour: '2-digit', minute: '2-digit', hour12: !S.home.clock24 };
         if (S.home.showSeconds) opts.second = '2-digit';
@@ -521,11 +592,17 @@
       }
     }
     const part = h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-    const dayStr = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+    const dfmt = S.home.dateFormat || 'full';
+    const dayStr = dfmt === 'hidden' ? ''
+      : dfmt === 'short' ? now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
+      : dfmt === 'iso' ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      : dfmt === 'minimal' ? now.toLocaleDateString([], { month: 'short', day: 'numeric' })
+      : now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
     const customG = (S.home.customGreeting || '').trim();
     const greetEl = $('#greeting');
     greetEl.hidden = S.home.showGreeting === false;
-    greetEl.textContent = customG || (S.home.name ? `${part}, ${S.home.name} · ${dayStr}` : `${part} · ${dayStr}`);
+    const baseGreet = S.home.name ? `${part}, ${S.home.name}` : part;
+    greetEl.textContent = customG || (dayStr ? `${baseGreet} · ${dayStr}` : baseGreet);
   }
   setInterval(updateClock, 1000);
 
@@ -855,9 +932,13 @@
       };
       if (newsCache[topic]) return renderItems(newsCache[topic]);
       listEl.innerHTML = '<div class="news-empty">Loading headlines…</div>';
-      const items = await api.news(topic);
-      if (items && items.length) newsCache[topic] = items;
-      if (newsTopic === topic) renderItems(items);
+      try {
+        const items = await api.news(topic);
+        if (items && items.length) newsCache[topic] = items;
+        if (newsTopic === topic) renderItems(items);
+      } catch {
+        if (newsTopic === topic) renderItems([]);
+      }
     };
 
     [['top', 'Top'], ['tech', 'Tech'], ['world', 'World'], ['sports', 'Sports']].forEach(([id, label]) => {
@@ -883,43 +964,153 @@
   }
 
   // ── 4 New Interactive Widgets: Focus Timer, Quick Tasks, Scratchpad Notes, Daily Quote ──
-  let pomoSec = 25 * 60;
-  let pomoRunning = false;
+  const POMO_KEY = 'fray_focus_timer_v1';
   let pomoIv = 0;
+  let pomoRenderFn = null;
+
+  function loadPomo() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(POMO_KEY) || 'null');
+      if (raw && typeof raw.total === 'number') return raw;
+    } catch { /* ignore */ }
+    return { total: 25 * 60, remaining: 25 * 60, running: false, endAt: 0 };
+  }
+  function savePomo(st) {
+    try { localStorage.setItem(POMO_KEY, JSON.stringify(st)); } catch { /* ignore */ }
+  }
+  function currentPomoSec(st) {
+    if (!st.running) return Math.max(0, Math.round(st.remaining));
+    return Math.max(0, Math.ceil((st.endAt - Date.now()) / 1000));
+  }
+  function playPomoChime() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = ctx.currentTime + idx * 0.14;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.12, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.48);
+      });
+    } catch { /* ignore */ }
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === POMO_KEY && pomoRenderFn) pomoRenderFn();
+  });
 
   function buildTimerTile() {
     const tile = document.createElement('div');
-    tile.className = 'tile';
+    tile.className = 'tile w-timer-tile';
     const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    const num = document.createElement('div');
-    num.className = 'w-timer-num';
-    num.textContent = fmt(pomoSec);
+
     const head = document.createElement('div');
     head.className = 'tile-head';
-    head.innerHTML = '<span>Focus Timer</span><span>25m</span>';
+    const headTitle = document.createElement('span');
+    headTitle.textContent = 'Focus Timer';
+    const headDur = document.createElement('span');
+    head.append(headTitle, headDur);
+
+    const num = document.createElement('div');
+    num.className = 'w-timer-num';
+
+    const bar = document.createElement('div');
+    bar.className = 'w-timer-bar';
+    const fill = document.createElement('div');
+    fill.className = 'w-timer-fill';
+    bar.append(fill);
+
+    const presets = document.createElement('div');
+    presets.className = 'w-timer-presets';
+    const presetBtns = [5, 15, 25, 45].map((mins) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'w-timer-pill';
+      b.textContent = `${mins}m`;
+      b.onclick = () => {
+        const next = { total: mins * 60, remaining: mins * 60, running: false, endAt: 0 };
+        savePomo(next);
+        syncUi();
+      };
+      presets.append(b);
+      return { mins, el: b };
+    });
+
     const tog = document.createElement('button');
-    tog.className = 'd-btn sm';
-    tog.textContent = pomoRunning ? 'Pause' : 'Start';
-    tog.onclick = () => {
-      pomoRunning = !pomoRunning;
-      tog.textContent = pomoRunning ? 'Pause' : 'Start';
-      clearInterval(pomoIv);
-      if (pomoRunning) {
-        pomoIv = setInterval(() => {
-          pomoSec = Math.max(0, pomoSec - 1);
-          num.textContent = fmt(pomoSec);
-          if (pomoSec === 0) { pomoRunning = false; clearInterval(pomoIv); tog.textContent = 'Start'; }
-        }, 1000);
-      }
-    };
+    tog.type = 'button';
+    tog.className = 'd-btn sm primary';
     const rst = document.createElement('button');
+    rst.type = 'button';
     rst.className = 'd-btn sm';
     rst.textContent = 'Reset';
-    rst.onclick = () => { pomoRunning = false; clearInterval(pomoIv); pomoSec = 25 * 60; num.textContent = fmt(pomoSec); tog.textContent = 'Start'; };
+
+    const syncUi = () => {
+      const st = loadPomo();
+      const sec = currentPomoSec(st);
+      if (st.running && sec <= 0) {
+        const done = { total: st.total, remaining: 0, running: false, endAt: 0 };
+        savePomo(done);
+        playPomoChime();
+        num.textContent = '00:00';
+        headDur.textContent = 'Done';
+        tog.textContent = 'Start';
+        tog.classList.add('primary');
+        fill.style.width = '100%';
+        clearInterval(pomoIv);
+        pomoIv = 0;
+        return;
+      }
+      num.textContent = fmt(sec);
+      headDur.textContent = st.running ? 'Focusing' : `${Math.round(st.total / 60)}m`;
+      tog.textContent = st.running ? 'Pause' : (sec < st.total && sec > 0 ? 'Resume' : 'Start');
+      tog.classList.toggle('primary', !st.running);
+      const pct = st.total > 0 ? Math.min(100, Math.max(0, ((st.total - sec) / st.total) * 100)) : 0;
+      fill.style.width = `${pct}%`;
+      presetBtns.forEach(({ mins, el }) => el.classList.toggle('on', st.total === mins * 60));
+      clearInterval(pomoIv);
+      pomoIv = 0;
+      if (st.running) {
+        pomoIv = setInterval(() => {
+          if (!tile.isConnected) { clearInterval(pomoIv); pomoIv = 0; return; }
+          syncUi();
+        }, 250);
+      }
+    };
+
+    tog.onclick = () => {
+      const st = loadPomo();
+      if (st.running) {
+        const rem = currentPomoSec(st);
+        savePomo({ total: st.total, remaining: rem, running: false, endAt: 0 });
+      } else {
+        const startFrom = st.remaining > 0 ? st.remaining : st.total;
+        savePomo({ total: st.total, remaining: startFrom, running: true, endAt: Date.now() + startFrom * 1000 });
+      }
+      syncUi();
+    };
+
+    rst.onclick = () => {
+      const st = loadPomo();
+      savePomo({ total: st.total, remaining: st.total, running: false, endAt: 0 });
+      syncUi();
+    };
+
     const btns = document.createElement('div');
     btns.className = 'w-timer-btns';
     btns.append(tog, rst);
-    tile.append(head, num, btns);
+
+    tile.append(head, num, bar, presets, btns);
+    pomoRenderFn = syncUi;
+    syncUi();
     return tile;
   }
 
@@ -1033,6 +1224,10 @@
       });
     };
     draw();
+    const iv = setInterval(() => {
+      if (!tile.isConnected) { clearInterval(iv); return; }
+      draw();
+    }, 15000);
     tile.append(head, list);
     return tile;
   }
@@ -1059,7 +1254,7 @@
         a.href = b.url;
         a.innerHTML = `<img src="https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(host)}" alt=""><span></span>`;
         a.querySelector('span').textContent = b.title || host || b.url;
-        a.onclick = (e) => { e.preventDefault(); api.command(e.metaKey ? 'open-bg' : 'navigate', b.url); };
+        a.onclick = (e) => { e.preventDefault(); api.command(e.metaKey || e.ctrlKey ? 'open-bg' : 'navigate', b.url); };
         list.append(a);
       });
     }).catch(() => {});
@@ -1067,25 +1262,353 @@
     return tile;
   }
 
+  // 4 Brand-New Interactive Bento Widgets: Countdown, Daily Habits, Quick Calc & Units, Year Progress
+  const CD_KEY = 'fray_home_countdown_v1';
+  const HAB_KEY = 'fray_home_habits_v1';
+  const DEFAULT_WIDGET_ORDER = ['calendar', 'weather', 'news', 'timer', 'countdown', 'habits', 'calc', 'year', 'todo', 'notes', 'quote', 'world', 'bookmarks', 'stats'];
+
+  function loadCountdown() {
+    try {
+      const s = JSON.parse(localStorage.getItem(CD_KEY) || 'null');
+      if (s && s.title && s.target) return s;
+    } catch { /* default */ }
+    const d = new Date(Date.now() + 14 * 86400000);
+    return { title: 'Next Big Milestone', target: d.toISOString().slice(0, 10) };
+  }
+
+  function buildCountdownTile() {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    let cd = loadCountdown();
+    const head = document.createElement('div');
+    head.className = 'tile-head';
+    head.innerHTML = '<span>Countdown</span><button class="tile-act">Edit</button>';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'w-cd-title';
+    const grid = document.createElement('div');
+    grid.className = 'w-cd-grid';
+    const sub = document.createElement('div');
+    sub.className = 'w-cd-sub';
+
+    const paint = () => {
+      titleEl.textContent = cd.title;
+      const targetDate = new Date(`${cd.target}T00:00:00`);
+      const validTs = Number.isFinite(targetDate.getTime()) ? targetDate.getTime() : Date.now();
+      const diff = Math.max(0, validTs - Date.now());
+      const days = Math.floor(diff / 86400000);
+      const hrs = Math.floor((diff % 86400000) / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+      grid.innerHTML = `
+        <div class="w-cd-box"><strong>${days}</strong><span>Days</span></div>
+        <div class="w-cd-box"><strong>${String(hrs).padStart(2, '0')}</strong><span>Hrs</span></div>
+        <div class="w-cd-box"><strong>${String(mins).padStart(2, '0')}</strong><span>Min</span></div>
+        <div class="w-cd-box"><strong>${String(secs).padStart(2, '0')}</strong><span>Sec</span></div>`;
+      const niceDate = Number.isFinite(targetDate.getTime())
+        ? targetDate.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+        : cd.target;
+      sub.textContent = diff === 0 ? 'Reached today!' : `Target · ${niceDate}`;
+    };
+    paint();
+    const iv = setInterval(() => { if (!tile.isConnected) { clearInterval(iv); return; } paint(); }, 1000);
+
+    head.querySelector('button').onclick = () => openModal((box, close) => {
+      box.innerHTML = '<h3>Edit Countdown</h3><p>Track days &amp; hours until any launch, trip, or exam.</p>';
+      const tIn = document.createElement('input'); tIn.className = 'field'; tIn.value = cd.title; tIn.placeholder = 'Event name';
+      const dIn = document.createElement('input'); dIn.className = 'field'; dIn.type = 'date'; dIn.value = cd.target;
+      const acts = document.createElement('div'); acts.className = 'm-actions';
+      const cBtn = document.createElement('button'); cBtn.className = 'm-btn'; cBtn.textContent = 'Cancel'; cBtn.onclick = close;
+      const sBtn = document.createElement('button'); sBtn.className = 'm-btn primary'; sBtn.textContent = 'Save';
+      sBtn.onclick = () => {
+        if (!tIn.value.trim() || !dIn.value) return;
+        cd = { title: tIn.value.trim(), target: dIn.value };
+        try { localStorage.setItem(CD_KEY, JSON.stringify(cd)); } catch { /* ignore */ }
+        paint();
+        close();
+      };
+      acts.append(cBtn, sBtn);
+      box.append(tIn, dIn, acts);
+    });
+
+    tile.append(head, titleEl, grid, sub);
+    return tile;
+  }
+
+  function buildHabitsTile() {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    const todayKey = new Date().toISOString().slice(0, 10);
+    let items = (() => {
+      try {
+        const s = JSON.parse(localStorage.getItem(HAB_KEY) || 'null');
+        if (Array.isArray(s) && s.length) return s;
+      } catch { /* default */ }
+      return [
+        { id: 'h1', name: 'Deep Work (45m)', streak: 1, lastDone: '' },
+        { id: 'h2', name: 'Read 20 pages', streak: 0, lastDone: '' },
+        { id: 'h3', name: 'Workout / Walk', streak: 0, lastDone: '' },
+      ];
+    })();
+    const save = () => { try { localStorage.setItem(HAB_KEY, JSON.stringify(items)); } catch { /* ignore */ } };
+
+    const head = document.createElement('div');
+    head.className = 'tile-head';
+    const list = document.createElement('div');
+    list.className = 'w-hab-list';
+
+    const paint = () => {
+      const doneN = items.filter((h) => h.lastDone === todayKey).length;
+      head.innerHTML = `<span>Daily Habits</span><span>${doneN} / ${items.length}</span>`;
+      list.innerHTML = '';
+      items.forEach((h) => {
+        const done = h.lastDone === todayKey;
+        const row = document.createElement('div');
+        row.className = 'w-hab-row' + (done ? ' done' : '');
+        row.innerHTML = `<span class="w-hab-chk">${done ? '✓' : ''}</span><span class="w-hab-name"></span><span class="w-hab-streak">${h.streak || 0}d</span><button type="button" class="w-hab-del" title="Remove">×</button>`;
+        row.querySelector('.w-hab-name').textContent = h.name;
+        row.onclick = (e) => {
+          if (e.target.closest('.w-hab-del')) {
+            items = items.filter((x) => x.id !== h.id);
+            save(); paint(); return;
+          }
+          if (done) { h.lastDone = ''; h.streak = Math.max(0, (h.streak || 1) - 1); }
+          else { h.lastDone = todayKey; h.streak = (h.streak || 0) + 1; }
+          save(); paint();
+        };
+        list.append(row);
+      });
+    };
+    paint();
+
+    const addRow = document.createElement('div');
+    addRow.className = 'w-hab-add';
+    const inp = document.createElement('input');
+    inp.placeholder = 'Add daily habit…';
+    const btn = document.createElement('button');
+    btn.className = 'd-btn sm';
+    btn.textContent = '+';
+    const add = () => {
+      const v = inp.value.trim();
+      if (!v) return;
+      items.push({ id: `h${Date.now()}`, name: v, streak: 0, lastDone: '' });
+      inp.value = '';
+      save(); paint();
+    };
+    btn.onclick = add;
+    inp.onkeydown = (e) => { if (e.key === 'Enter') add(); };
+    addRow.append(inp, btn);
+
+    tile.append(head, list, addRow);
+    return tile;
+  }
+
+  function evalQuickCalc(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return { out: '0', hint: 'Try: 24 * 365, 15% of 420, 72f to c, 10km to mi' };
+    // Quick unit conversions
+    const uM = s.match(/^(-?\d+(?:\.\d+)?)\s*(f|c|km|mi|kg|lb|lbs|cm|in|gb|mb)\s+(?:to|in)\s+(f|c|km|mi|kg|lb|lbs|cm|in|gb|mb)$/i);
+    if (uM) {
+      const v = parseFloat(uM[1]);
+      const a = uM[2].toLowerCase().replace('lbs', 'lb');
+      const b = uM[3].toLowerCase().replace('lbs', 'lb');
+      let res = null;
+      if (a === 'f' && b === 'c') res = ((v - 32) * 5) / 9;
+      else if (a === 'c' && b === 'f') res = (v * 9) / 5 + 32;
+      else if (a === 'km' && b === 'mi') res = v * 0.621371;
+      else if (a === 'mi' && b === 'km') res = v * 1.60934;
+      else if (a === 'kg' && b === 'lb') res = v * 2.20462;
+      else if (a === 'lb' && b === 'kg') res = v / 2.20462;
+      else if (a === 'cm' && b === 'in') res = v / 2.54;
+      else if (a === 'in' && b === 'cm') res = v * 2.54;
+      else if (a === 'gb' && b === 'mb') res = v * 1024;
+      else if (a === 'mb' && b === 'gb') res = v / 1024;
+      if (res !== null) return { out: `${Number(res.toFixed(2))} ${b.toUpperCase()}`, hint: 'Click result to copy' };
+    }
+    // Percentage shorthand: "15% of 420"
+    const pM = s.match(/^(-?\d+(?:\.\d+)?)\s*%\s*of\s*(-?\d+(?:\.\d+)?)$/i);
+    if (pM) {
+      const r = (parseFloat(pM[1]) / 100) * parseFloat(pM[2]);
+      return { out: Number(r.toFixed(4)).toLocaleString(), hint: 'Click result to copy' };
+    }
+    // Safe arithmetic expression (digits, commas, operators, x/×, parentheses, spaces, ^)
+    const cleaned = s.replace(/,/g, '').replace(/\s*[x×]\s*/gi, '*');
+    if (/^[0-9+\-*/().%\s^]+$/.test(cleaned)) {
+      try {
+        const expr = cleaned.replace(/\^/g, '**');
+        const val = Function(`"use strict"; return (${expr});`)();
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          return { out: Number(val.toFixed(6)).toLocaleString(), hint: 'Click result or press Enter to copy' };
+        }
+      } catch { /* fall through */ }
+    }
+    return { out: '…', hint: 'Supports + - * / ^ %, plus f/c, km/mi, kg/lb, cm/in' };
+  }
+
+  function buildCalcTile() {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    const head = document.createElement('div');
+    head.className = 'tile-head';
+    head.innerHTML = '<span>Quick Calc</span><span>Math &amp; Units</span>';
+    const inp = document.createElement('input');
+    inp.className = 'w-calc-in';
+    inp.placeholder = '15% of 420 or 72f to c…';
+    const out = document.createElement('div');
+    out.className = 'w-calc-out';
+    out.textContent = '0';
+    const hint = document.createElement('div');
+    hint.className = 'w-calc-hint';
+    hint.textContent = 'Try: 24 * 365, 15% of 420, 72f to c, 10km to mi';
+    const copyResult = () => {
+      if (out.textContent && out.textContent !== '…') {
+        navigator.clipboard?.writeText(out.textContent).catch(() => {});
+        hint.textContent = 'Copied to clipboard!';
+      }
+    };
+    inp.oninput = () => {
+      const r = evalQuickCalc(inp.value);
+      out.textContent = r.out;
+      hint.textContent = r.hint;
+    };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') copyResult(); };
+    out.onclick = copyResult;
+    tile.append(head, inp, out, hint);
+    return tile;
+  }
+
+  function buildYearProgressTile() {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    const head = document.createElement('div');
+    head.className = 'tile-head';
+    const list = document.createElement('div');
+    list.className = 'w-yr-list';
+
+    const paint = () => {
+      const now = new Date();
+      head.innerHTML = `<span>Time Progress</span><span>${now.getFullYear()}</span>`;
+      list.innerHTML = '';
+      const startDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const dayPct = ((now.getTime() - startDay) / 86400000) * 100;
+      const dow = (now.getDay() + 6) % 7; // Mon=0
+      const weekPct = ((dow + dayPct / 100) / 7) * 100;
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const monthPct = (((now.getDate() - 1) + dayPct / 100) / daysInMonth) * 100;
+      const startYear = new Date(now.getFullYear(), 0, 1).getTime();
+      const endYear = new Date(now.getFullYear() + 1, 0, 1).getTime();
+      const yearPct = ((now.getTime() - startYear) / (endYear - startYear)) * 100;
+
+      [
+        ['Today', dayPct],
+        ['This Week', weekPct],
+        ['This Month', monthPct],
+        [`Year ${now.getFullYear()}`, yearPct],
+      ].forEach(([lbl, pct]) => {
+        const clamped = Math.max(0, Math.min(100, pct));
+        const row = document.createElement('div');
+        row.className = 'w-yr-row';
+        row.innerHTML = `<div class="w-yr-top"><span>${lbl}</span><strong>${clamped.toFixed(1)}%</strong></div><div class="w-yr-bar"><i style="width:${clamped.toFixed(2)}%"></i></div>`;
+        list.append(row);
+      });
+    };
+    paint();
+    const iv = setInterval(() => {
+      if (!tile.isConnected) { clearInterval(iv); return; }
+      paint();
+    }, 60000);
+    tile.append(head, list);
+    return tile;
+  }
+
+  let dragWidgetKey = null;
   function renderBento() {
     const box = $('#bento');
     box.innerHTML = '';
-    const w = S.home.widgets;
-    if (w.calendar !== false) box.append(buildCalendarTile());
-    if (w.weather) box.append(buildWeatherTile());
-    if (w.news !== false) box.append(buildNewsTile());
-    if (w.timer) box.append(buildTimerTile());
-    if (w.todo) box.append(buildTodoTile());
-    if (w.notes) box.append(buildNotesTile());
-    if (w.quote) box.append(buildQuoteTile());
-    if (w.world) box.append(buildWorldClocksTile());
-    if (w.bookmarks) box.append(buildBookmarksTile());
-    if (w.stats) {
-      const tile = document.createElement('div');
-      tile.className = 'tile';
-      tile.innerHTML = `<div class="tile-head"><span>Fray Shield</span><span>${S.privacy.adblock ? 'Active' : 'Paused'}</span></div>
-        <div class="stat-num">${(stats.blocked || 0).toLocaleString()}</div>
-        <div class="stat-sub">Trackers and ads blocked across sessions.</div>`;
+    const w = S.home.widgets || {};
+    const savedOrder = Array.isArray(S.home.widgetOrder) && S.home.widgetOrder.length ? S.home.widgetOrder : DEFAULT_WIDGET_ORDER;
+    const fullOrder = [...new Set([...savedOrder, ...DEFAULT_WIDGET_ORDER])];
+
+    const builders = {
+      calendar: () => (w.calendar !== false ? buildCalendarTile() : null),
+      weather: () => (w.weather ? buildWeatherTile() : null),
+      news: () => (w.news ? buildNewsTile() : null),
+      timer: () => (w.timer ? buildTimerTile() : null),
+      countdown: () => (w.countdown ? buildCountdownTile() : null),
+      habits: () => (w.habits ? buildHabitsTile() : null),
+      calc: () => (w.calc ? buildCalcTile() : null),
+      year: () => (w.year ? buildYearProgressTile() : null),
+      todo: () => (w.todo ? buildTodoTile() : null),
+      notes: () => (w.notes ? buildNotesTile() : null),
+      quote: () => (w.quote ? buildQuoteTile() : null),
+      world: () => (w.world ? buildWorldClocksTile() : null),
+      bookmarks: () => (w.bookmarks ? buildBookmarksTile() : null),
+      stats: () => {
+        if (!w.stats) return null;
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.innerHTML = `<div class="tile-head"><span>Fray Shield</span><span>${S.privacy.adblock ? 'Active' : 'Paused'}</span></div>
+          <div class="stat-num">${(stats.blocked || 0).toLocaleString()}</div>
+          <div class="stat-sub">Trackers and ads blocked across sessions.</div>`;
+        return tile;
+      },
+    };
+
+    const tiltEnabled = (S.home.cardHover || 'lift') === 'tilt';
+    for (const key of fullOrder) {
+      const tile = builders[key]?.();
+      if (!tile) continue;
+      tile.dataset.wkey = key;
+      // Only enable dragging when grabbing the tile header so inputs, textareas, buttons & links inside widgets work seamlessly!
+      tile.draggable = false;
+      const headEl = tile.querySelector('.tile-head');
+      if (headEl) {
+        headEl.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button, a, input, select')) { tile.draggable = false; return; }
+          tile.draggable = true;
+        });
+        const disarmDrag = () => { if (dragWidgetKey !== key) tile.draggable = false; };
+        headEl.addEventListener('pointerup', disarmDrag);
+        headEl.addEventListener('pointerleave', disarmDrag);
+      }
+      tile.addEventListener('dragstart', (e) => {
+        if (!tile.draggable || e.target.closest('input, textarea, button, a')) { e.preventDefault(); return; }
+        dragWidgetKey = key;
+        tile.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', key); } catch { /* ignore */ }
+      });
+      tile.addEventListener('dragend', () => {
+        dragWidgetKey = null;
+        tile.draggable = false;
+        tile.classList.remove('dragging');
+        box.querySelectorAll('.tile.drag-over').forEach((x) => x.classList.remove('drag-over'));
+      });
+      tile.addEventListener('dragover', (e) => {
+        if (!dragWidgetKey || dragWidgetKey === key) return;
+        e.preventDefault();
+        tile.classList.add('drag-over');
+      });
+      tile.addEventListener('dragleave', () => tile.classList.remove('drag-over'));
+      tile.addEventListener('drop', (e) => {
+        e.preventDefault();
+        tile.classList.remove('drag-over');
+        if (!dragWidgetKey || dragWidgetKey === key) return;
+        const next = fullOrder.filter((k) => k !== dragWidgetKey);
+        const targetIdx = next.indexOf(key);
+        next.splice(targetIdx >= 0 ? targetIdx : next.length, 0, dragWidgetKey);
+        api.patchSettings({ home: { widgetOrder: next } });
+      });
+
+      if (tiltEnabled) {
+        tile.addEventListener('pointermove', (e) => {
+          if (e.target.closest('input, textarea')) { tile.style.transform = ''; return; }
+          const r = tile.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          tile.style.transform = `perspective(900px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-2px)`;
+        });
+        tile.addEventListener('pointerleave', () => { tile.style.transform = ''; });
+      }
       box.append(tile);
     }
   }
@@ -1110,6 +1633,8 @@
   let lastAiHomeVar = 0;
 
   function buildDrawer() {
+    const dBody = $('#drawer-body');
+    const savedScroll = dBody ? dBody.scrollTop : 0;
     // 0) AI Theme Architect
     const aiIn = $('#ai-theme-in');
     const aiGo = $('#ai-theme-go');
@@ -1160,6 +1685,61 @@
       };
     }
 
+    // Clean baseline so OG transformations keep their exact OG settings & never inherit new V2 features/widgets!
+    const OG_CLEAN_HOME = {
+      wallpaperUrl: '',
+      bgColorC: '#1e3a8a',
+      bgGradType: 'linear',
+      bgSpeed: 100,
+      bgBright: 100,
+      bgContrast: 100,
+      cursorAura: 'none',
+      heroBadge: 'none',
+      heroBadgeText: 'FRAY',
+      heroBadgeUrl: '',
+      stageSpacing: 'normal',
+      bentoCols: 'auto',
+      clock24: false,
+      showSeconds: false,
+      clockSpacing: 0,
+      clockShadow: 0,
+      dateFormat: 'full',
+      customGreeting: '',
+      searchHeight: 50,
+      searchGlow: false,
+      searchPlaceholder: '',
+      cardBlur: 12,
+      cardBorderGlow: 0,
+      cardHover: 'none',
+      shortcutCols: 'auto',
+      customFont: '',
+      widgetOrder: [...DEFAULT_WIDGET_ORDER],
+    };
+    const OG_CLEAN_WIDGETS = {
+      clock: true, search: true, shortcuts: true,
+      calendar: false, weather: false, news: false, stats: false, timer: false,
+      countdown: false, habits: false, calc: false, year: false,
+      todo: false, notes: false, quote: false, world: false, bookmarks: false,
+    };
+    const applyPreset = (pr) => {
+      const pHome = pr.patch.home || {};
+      const pWidgets = pHome.widgets || {};
+      api.patchSettings({
+        ...pr.patch,
+        home: {
+          ...OG_CLEAN_HOME,
+          ...pHome,
+          widgets: { ...OG_CLEAN_WIDGETS, ...pWidgets },
+          customCss: pHome.customCss || '',
+        },
+        studio: {
+          ...(pr.patch.studio || {}),
+          customShellCss: pr.patch.studio?.customShellCss || '',
+          videoWallpaperUrl: '',
+        },
+      });
+    };
+
     // 1) Presets Tab
     const pGrid = $('#preset-grid');
     if (pGrid) {
@@ -1167,13 +1747,10 @@
       HOME_PRESETS.forEach((pr) => {
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = 'preset-card';
-        card.innerHTML = `<div class="preset-prev" style="background:${pr.prevBg};color:${pr.prevFg}"><i></i><b></b></div><strong>${pr.name}</strong><small>${pr.desc}</small>`;
-        card.onclick = () => api.patchSettings({
-          ...pr.patch,
-          home: { ...(pr.patch.home || {}), customCss: pr.patch.home?.customCss || '' },
-          studio: { ...(pr.patch.studio || {}), customShellCss: pr.patch.studio?.customShellCss || '', videoWallpaperUrl: '' },
-        });
+        card.className = 'preset-card' + (pr.isNew ? ' is-new' : '');
+        const tag = pr.isNew ? '<span class="preset-new-tag">NEW</span>' : '';
+        card.innerHTML = `<div class="preset-prev" style="background:${pr.prevBg};color:${pr.prevFg}"><i></i><b></b>${tag}</div><strong>${pr.name}</strong><small>${pr.desc}</small>`;
+        card.onclick = () => applyPreset(pr);
         pGrid.append(card);
       });
     }
@@ -1181,6 +1758,62 @@
     document.querySelectorAll('#theme-seg button').forEach((b) => {
       b.classList.toggle('on', (S.theme || 'dark') === b.dataset.theme);
       b.onclick = () => api.patchSettings({ theme: b.dataset.theme });
+    });
+
+    // Saved Looks (User Snapshots)
+    const savedList = $('#saved-looks-list');
+    if (savedList) {
+      savedList.innerHTML = '';
+      const looks = Array.isArray(S.home.savedPresets) ? S.home.savedPresets : [];
+      if (!looks.length) {
+        savedList.innerHTML = '<div style="font-size:11.5px;color:var(--fg-faint);padding:2px 2px 4px">Save any custom combo of backdrop, clock, layout &amp; widgets for 1-click switching.</div>';
+      } else {
+        looks.forEach((lk) => {
+          const row = document.createElement('div');
+          row.className = 'saved-look-row';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'saved-look-btn';
+          btn.innerHTML = `<span class="saved-look-dot" style="background:${lk.accent || '#0a84ff'}"></span><span></span>`;
+          btn.querySelector('span:last-child').textContent = lk.name;
+          btn.onclick = () => api.patchSettings({
+            theme: lk.theme || S.theme,
+            accent: lk.accent || S.accent,
+            home: { ...(lk.home || {}), savedPresets: looks },
+          });
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'saved-look-del';
+          del.textContent = '×';
+          del.onclick = () => api.patchSettings({ home: { savedPresets: looks.filter((x) => x.id !== lk.id) } });
+          row.append(btn, del);
+          savedList.append(row);
+        });
+      }
+    }
+    const saveLookBtn = $('#btn-save-look');
+    if (saveLookBtn) saveLookBtn.onclick = () => openModal((box, close) => {
+      box.innerHTML = '<h3>Save Current Homescreen Look</h3><p>Give this setup a name so you can switch back to it in 1 click.</p>';
+      const nIn = document.createElement('input');
+      nIn.className = 'field';
+      nIn.placeholder = 'e.g. Study Mode, Night Coding, Clean Daylight…';
+      const acts = document.createElement('div'); acts.className = 'm-actions';
+      const cBtn = document.createElement('button'); cBtn.className = 'm-btn'; cBtn.textContent = 'Cancel'; cBtn.onclick = close;
+      const sBtn = document.createElement('button'); sBtn.className = 'm-btn primary'; sBtn.textContent = 'Save Look';
+      const doSave = () => {
+        const name = nIn.value.trim();
+        if (!name) return;
+        const curLooks = Array.isArray(S.home.savedPresets) ? S.home.savedPresets : [];
+        const snapHome = { ...S.home };
+        delete snapHome.savedPresets;
+        const next = [{ id: `lk-${Date.now()}`, name, theme: S.theme, accent: S.accent, home: snapHome }, ...curLooks].slice(0, 12);
+        api.patchSettings({ home: { savedPresets: next } });
+        close();
+      };
+      sBtn.onclick = doSave;
+      nIn.onkeydown = (e) => { if (e.key === 'Enter') doSave(); };
+      acts.append(cBtn, sBtn);
+      box.append(nIn, acts);
     });
 
     const expBtn = $('#btn-export-home');
@@ -1218,14 +1851,35 @@
       });
     };
     const rstHome = $('#btn-reset-home');
-    if (rstHome) rstHome.onclick = () => api.patchSettings(HOME_PRESETS[0].patch);
+    if (rstHome) rstHome.onclick = () => applyPreset(HOME_PRESETS[0]);
 
     // 2) Layout Tab
     fillChoices($('#layout-grid'), [
       ['center', 'Centered'], ['left', 'Editorial Left'],
       ['split', '2-Col Split'], ['bottom', 'Bottom Stage'],
       ['compact', 'Compact Top'], ['dock', 'Floating Dock'],
+      ['dashboard', 'Bento First'], ['focus', 'Zen Spotlight'],
     ], S.home.layout || 'center', (v) => api.patchSettings({ home: { layout: v } }));
+
+    fillChoices($('#hero-badge-grid'), [
+      ['none', 'Off'], ['fray', 'Fray'], ['monogram', 'Text'], ['image', 'Photo'],
+    ], S.home.heroBadge || 'none', (v) => api.patchSettings({ home: { heroBadge: v } }));
+    const hbExtra = $('#hero-badge-extra');
+    const hbIn = $('#hero-badge-in');
+    const hbPick = $('#hero-badge-pick');
+    if (hbExtra) hbExtra.hidden = !(S.home.heroBadge === 'monogram' || S.home.heroBadge === 'image');
+    if (hbIn) {
+      hbIn.hidden = S.home.heroBadge !== 'monogram';
+      hbIn.value = S.home.heroBadgeText || 'FRAY';
+      hbIn.onchange = () => api.patchSettings({ home: { heroBadgeText: hbIn.value.trim() || 'FRAY' } });
+    }
+    if (hbPick) {
+      hbPick.hidden = S.home.heroBadge !== 'image';
+      hbPick.onclick = async () => {
+        const p = await api.pickImage?.();
+        if (p) api.patchSettings({ home: { heroBadge: 'image', heroBadgeUrl: p } });
+      };
+    }
 
     document.querySelectorAll('#spacing-seg button').forEach((b) => {
       b.classList.toggle('on', (S.home.stageSpacing || 'normal') === b.dataset.v);
@@ -1242,7 +1896,8 @@
 
     fillChoices($('#clock-style-grid'), [
       ['thin', 'Thin'], ['medium', 'Medium'], ['bold', 'Poster'],
-      ['serif', 'Serif'], ['mono', 'Mono'], ['stacked', 'Stacked'], ['analog', 'Analog'],
+      ['serif', 'Serif'], ['mono', 'Mono'], ['stacked', 'Stacked'],
+      ['analog', 'Analog'], ['flip', 'Flip Tiles'], ['neon', 'Neon Glow'], ['minimal-bar', 'Pill Bar'],
     ], S.home.clockStyle || 'thin', (v) => api.patchSettings({ home: { clockStyle: v } }));
 
     const cScale = $('#clock-scale-range');
@@ -1254,6 +1909,35 @@
       cScaleVal.textContent = `${cScale.value}%`;
     };
     cScale.onchange = () => api.patchSettings({ home: { clockScale: Number(cScale.value) } });
+
+    const cSp = $('#clock-sp-range');
+    const cSpVal = $('#clock-sp-val');
+    if (cSp && cSpVal) {
+      cSp.value = S.home.clockSpacing ?? 0;
+      cSpVal.textContent = `${cSp.value}px`;
+      cSp.oninput = () => {
+        document.documentElement.style.setProperty('--clock-spacing', `${cSp.value}px`);
+        cSpVal.textContent = `${cSp.value}px`;
+      };
+      cSp.onchange = () => api.patchSettings({ home: { clockSpacing: Number(cSp.value) } });
+    }
+
+    const cSh = $('#clock-sh-range');
+    const cShVal = $('#clock-sh-val');
+    if (cSh && cShVal) {
+      cSh.value = S.home.clockShadow ?? 0;
+      cShVal.textContent = `${cSh.value}%`;
+      cSh.oninput = () => {
+        document.documentElement.style.setProperty('--clock-shadow', String(cSh.value));
+        cShVal.textContent = `${cSh.value}%`;
+      };
+      cSh.onchange = () => api.patchSettings({ home: { clockShadow: Number(cSh.value) } });
+    }
+
+    fillChoices($('#date-fmt-grid'), [
+      ['full', 'Full Date'], ['short', 'Short'], ['iso', 'ISO'],
+      ['minimal', 'Minimal'], ['hidden', 'Hide Date'],
+    ], S.home.dateFormat || 'full', (v) => api.patchSettings({ home: { dateFormat: v } }));
 
     const cGrad = $('#clockgrad-cb');
     cGrad.checked = !!S.home.clockGradient;
@@ -1281,6 +1965,20 @@
       swVal.textContent = `${swR.value}px`;
     };
     swR.onchange = () => api.patchSettings({ home: { searchWidth: Number(swR.value) } });
+
+    const shR = $('#search-h-range');
+    const shVal = $('#search-h-val');
+    if (shR && shVal) {
+      shR.value = S.home.searchHeight ?? 50;
+      shVal.textContent = `${shR.value}px`;
+      shR.oninput = () => { document.documentElement.style.setProperty('--search-h', `${shR.value}px`); shVal.textContent = `${shR.value}px`; };
+      shR.onchange = () => api.patchSettings({ home: { searchHeight: Number(shR.value) } });
+    }
+    const sGlow = $('#search-glow-cb');
+    if (sGlow) {
+      sGlow.checked = !!S.home.searchGlow;
+      sGlow.onchange = () => api.patchSettings({ home: { searchGlow: sGlow.checked } });
+    }
 
     const sph = $('#search-ph-in');
     sph.value = S.home.searchPlaceholder || '';
@@ -1412,6 +2110,27 @@
     coR.oninput = () => { document.documentElement.style.setProperty('--card-op', `${coR.value}%`); coVal.textContent = `${coR.value}%`; };
     coR.onchange = () => api.patchSettings({ home: { cardOpacity: Number(coR.value) } });
 
+    const cbR = $('#card-blur-range');
+    const cbVal = $('#card-blur-val');
+    if (cbR && cbVal) {
+      cbR.value = S.home.cardBlur ?? 20;
+      cbVal.textContent = `${cbR.value}px`;
+      cbR.oninput = () => { document.documentElement.style.setProperty('--card-blur', `${cbR.value}px`); cbVal.textContent = `${cbR.value}px`; };
+      cbR.onchange = () => api.patchSettings({ home: { cardBlur: Number(cbR.value) } });
+    }
+    const cgR = $('#card-glow-range');
+    const cgVal = $('#card-glow-val');
+    if (cgR && cgVal) {
+      cgR.value = S.home.cardBorderGlow ?? 0;
+      cgVal.textContent = `${cgR.value}%`;
+      cgR.oninput = () => { document.documentElement.style.setProperty('--card-border-glow', String(cgR.value)); cgVal.textContent = `${cgR.value}%`; };
+      cgR.onchange = () => api.patchSettings({ home: { cardBorderGlow: Number(cgR.value) } });
+    }
+    fillChoices($('#card-hover-grid'), [
+      ['lift', 'Lift'], ['glow', 'Glow'], ['tilt', '3D Tilt'],
+      ['scale', 'Zoom'], ['none', 'Static'],
+    ], S.home.cardHover || 'lift', (v) => api.patchSettings({ home: { cardHover: v } }));
+
     const txtCol = $('#home-txt-col');
     const cardCol = $('#home-card-col');
     txtCol.value = S.home.customTextColor || '#f4f4f6';
@@ -1438,6 +2157,10 @@
       b.classList.toggle('on', (S.home.shortcutSize || 'md') === b.dataset.v);
       b.onclick = () => api.patchSettings({ home: { shortcutSize: b.dataset.v } });
     });
+
+    fillChoices($('#sc-cols-grid'), [
+      ['auto', 'Auto'], ['4', '4 / row'], ['6', '6 / row'], ['8', '8 / row'], ['10', '10 / row'],
+    ], String(S.home.shortcutCols || 'auto'), (v) => api.patchSettings({ home: { shortcutCols: v } }));
 
     fillChoices($('#sc-hover-grid'), [
       ['pop', 'Grow & Pop'], ['lift', 'Lift'], ['tilt', 'Tilt'],
@@ -1470,19 +2193,34 @@
 
     const colA = $('#bg-col-a');
     const colB = $('#bg-col-b');
+    const colC = $('#bg-col-c');
     const angR = $('#bg-angle-range');
     const angVal = $('#bg-angle-val');
     colA.value = S.home.bgColorA || '#131722';
     colB.value = S.home.bgColorB || '#090b10';
+    if (colC) colC.value = S.home.bgColorC || '#1e3a8a';
     angR.value = S.home.bgAngle ?? 145;
     angVal.textContent = `${angR.value}°`;
-    const applyGrad = () => api.patchSettings({
-      home: { wallpaper: 'gradient', wallpaperUrl: '', bgColorA: colA.value, bgColorB: colB.value, bgAngle: Number(angR.value) },
+    let curGradType = S.home.bgGradType || 'linear';
+    const applyGrad = (typeOverride) => api.patchSettings({
+      home: {
+        wallpaper: 'gradient',
+        wallpaperUrl: '',
+        bgGradType: typeOverride || curGradType,
+        bgColorA: colA.value,
+        bgColorB: colB.value,
+        bgColorC: colC?.value || '#1e3a8a',
+        bgAngle: Number(angR.value),
+      },
       studio: { videoWallpaperUrl: '' },
     });
-    $('#btn-use-grad').onclick = applyGrad;
+    document.querySelectorAll('#grad-type-seg button').forEach((b) => {
+      b.classList.toggle('on', curGradType === b.dataset.v);
+      b.onclick = () => { curGradType = b.dataset.v; applyGrad(b.dataset.v); };
+    });
+    $('#btn-use-grad').onclick = () => applyGrad();
     angR.oninput = () => { angVal.textContent = `${angR.value}°`; };
-    angR.onchange = applyGrad;
+    angR.onchange = () => applyGrad();
 
     const vigR = $('#vig-range');
     const vigVal = $('#vig-val');
@@ -1504,6 +2242,37 @@
     satVal.textContent = `${satR.value}%`;
     satR.oninput = () => { satVal.textContent = `${satR.value}%`; };
     satR.onchange = () => api.patchSettings({ home: { bgSat: Number(satR.value) } });
+
+    const spdR = $('#bg-speed-range');
+    const spdVal = $('#bg-speed-val');
+    if (spdR && spdVal) {
+      spdR.value = S.home.bgSpeed ?? 100;
+      spdVal.textContent = Number(spdR.value) === 0 ? 'Paused' : `${spdR.value}%`;
+      spdR.oninput = () => {
+        spdVal.textContent = Number(spdR.value) === 0 ? 'Paused' : `${spdR.value}%`;
+        window.fluxBg?.setSpeed?.(Number(spdR.value) / 100);
+      };
+      spdR.onchange = () => api.patchSettings({ home: { bgSpeed: Number(spdR.value) } });
+    }
+    const brR = $('#bg-bright-range');
+    const brVal = $('#bg-bright-val');
+    if (brR && brVal) {
+      brR.value = S.home.bgBright ?? 100;
+      brVal.textContent = `${brR.value}%`;
+      brR.oninput = () => { brVal.textContent = `${brR.value}%`; };
+      brR.onchange = () => api.patchSettings({ home: { bgBright: Number(brR.value) } });
+    }
+    const ctR = $('#bg-contrast-range');
+    const ctVal = $('#bg-contrast-val');
+    if (ctR && ctVal) {
+      ctR.value = S.home.bgContrast ?? 100;
+      ctVal.textContent = `${ctR.value}%`;
+      ctR.oninput = () => { ctVal.textContent = `${ctR.value}%`; };
+      ctR.onchange = () => api.patchSettings({ home: { bgContrast: Number(ctR.value) } });
+    }
+    fillChoices($('#cursor-aura-grid'), [
+      ['none', 'Off'], ['soft', 'Soft'], ['spotlight', 'Spotlight'], ['prism', 'Prism'],
+    ], S.home.cursorAura || 'none', (v) => api.patchSettings({ home: { cursorAura: v } }));
 
     fillChoices($('#pattern-grid'), [
       ['none', 'None'], ['dots', 'Dots'], ['grid', 'Grid'],
@@ -1638,6 +2407,10 @@
       ['weather', 'Weather'],
       ['news', 'Live News'],
       ['timer', 'Focus Timer (Pomodoro)'],
+      ['countdown', 'Event Countdown'],
+      ['habits', 'Daily Habit Tracker'],
+      ['calc', 'Quick Calc & Unit Converter'],
+      ['year', 'Day / Month / Year Progress'],
       ['todo', 'Quick Tasks (To-Do)'],
       ['notes', 'Scratchpad Notes'],
       ['quote', 'Daily Focus Quote'],
@@ -1650,11 +2423,14 @@
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.className = 'switch';
-      cb.checked = (k === 'calendar' || k === 'news') ? S.home.widgets[k] !== false : !!S.home.widgets[k];
+      cb.checked = k === 'calendar' ? S.home.widgets[k] !== false : !!S.home.widgets[k];
       cb.onchange = () => api.patchSettings({ home: { widgets: { [k]: cb.checked } } });
       row.append(label, cb);
       toggles.append(row);
     });
+    const rstWO = $('#btn-reset-worder');
+    if (rstWO) rstWO.onclick = () => api.patchSettings({ home: { widgetOrder: [...DEFAULT_WIDGET_ORDER] } });
+    if (dBody) dBody.scrollTop = savedScroll;
   }
 
   function apply() {
@@ -1665,15 +2441,54 @@
     document.documentElement.style.setProperty('--accent-2', S.studio?.accent2 || '#64d2ff');
     const cScale = Math.max(60, Math.min(180, Number(S.home?.clockScale ?? 100))) / 100;
     document.documentElement.style.setProperty('--clock-scale', cScale.toFixed(3));
+    const cSpacingVal = Number(S.home?.clockSpacing ?? 0);
+    if (cSpacingVal !== 0) document.documentElement.style.setProperty('--clock-spacing', `${cSpacingVal}px`);
+    else document.documentElement.style.removeProperty('--clock-spacing');
+    document.documentElement.style.setProperty('--clock-shadow', String(Number(S.home?.clockShadow ?? 0) || 0));
     document.documentElement.style.setProperty('--card-r', `${S.home?.cardRadius ?? 17}px`);
     document.documentElement.style.setProperty('--card-op', `${S.home?.cardOpacity ?? 72}%`);
+    document.documentElement.style.setProperty('--card-blur', `${S.home?.cardBlur ?? 20}px`);
+    document.documentElement.style.setProperty('--card-border-glow', String(Number(S.home?.cardBorderGlow ?? 0) || 0));
     document.documentElement.style.setProperty('--search-w', `${S.home?.searchWidth ?? 600}px`);
+    document.documentElement.style.setProperty('--search-h', `${S.home?.searchHeight ?? 50}px`);
     document.documentElement.style.setProperty('--vig', String(S.home?.vignette ?? 0));
     document.body.classList.toggle('bg-grain-on', !!S.home?.grain);
+    document.body.classList.toggle('search-glow-on', !!S.home?.searchGlow);
+
+    // Interactive Cursor Aura
+    const aura = S.home?.cursorAura || 'none';
+    const auraEl = $('#bg-aura');
+    ['soft', 'spotlight', 'prism'].forEach((k) => document.body.classList.toggle(`aura-${k}`, aura === k));
+    if (auraEl) auraEl.hidden = aura === 'none';
+
+    // Hero Brand Badge / Monogram / Photo
+    const hbEl = $('#hero-badge');
+    const hbMode = S.home?.heroBadge || 'none';
+    if (hbEl) {
+      hbEl.hidden = hbMode === 'none';
+      if (hbMode === 'fray') {
+        hbEl.innerHTML = `<div class="hb-emblem"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0f1117"/><path d="M22 46V24.5C22 19.5 25.5 17 30.5 17H43" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round"/><path d="M22 33.5c4.5-3.2 9-3.2 13.5 0s8.2 3.2 11.5 0" fill="none" stroke="#64d2ff" stroke-width="4.4" stroke-linecap="round"/></svg></div>`;
+      } else if (hbMode === 'monogram') {
+        hbEl.innerHTML = '';
+        const pill = document.createElement('div');
+        pill.className = 'hb-mono';
+        pill.textContent = (S.home?.heroBadgeText || 'FRAY').slice(0, 28);
+        hbEl.append(pill);
+      } else if (hbMode === 'image' && S.home?.heroBadgeUrl) {
+        hbEl.innerHTML = `<img class="hb-img" src="${S.home.heroBadgeUrl}" alt="" />`;
+      } else if (hbMode === 'image') {
+        hbEl.innerHTML = '<div class="hb-mono">Pick a photo in Studio</div>';
+      }
+    }
 
     // Page Layout, Spacing, Columns, Pattern & Custom Colors
     const lay = S.home?.layout || 'center';
-    ['left', 'split', 'bottom', 'compact', 'dock'].forEach((k) => document.body.classList.toggle(`layout-${k}`, lay === k));
+    ['left', 'split', 'bottom', 'compact', 'dock', 'dashboard', 'focus'].forEach((k) => document.body.classList.toggle(`layout-${k}`, lay === k));
+    const cHov = S.home?.cardHover || 'lift';
+    ['lift', 'glow', 'tilt', 'scale', 'none'].forEach((k) => document.body.classList.toggle(`chov-${k}`, cHov === k));
+    const scCols = String(S.home?.shortcutCols || 'auto');
+    document.body.classList.toggle('sc-cols-grid', scCols !== 'auto');
+    if (scCols !== 'auto') document.documentElement.style.setProperty('--sc-cols', scCols);
     const sp = S.home?.stageSpacing || 'normal';
     document.body.classList.toggle('space-tight', sp === 'tight');
     document.body.classList.toggle('space-spacious', sp === 'spacious');
@@ -1761,12 +2576,23 @@
       } else if (S.home.wallpaper === 'gradient') {
         window.fluxBg?.set(null);
         bg.style.backgroundImage = '';
-        bg.style.background = `linear-gradient(${S.home.bgAngle ?? 145}deg, ${S.home.bgColorA || '#131722'}, ${S.home.bgColorB || '#090b10'})`;
+        const gA = S.home.bgColorA || '#131722';
+        const gB = S.home.bgColorB || '#090b10';
+        const gC = S.home.bgColorC || '#1e3a8a';
+        const gType = S.home.bgGradType || 'linear';
+        if (gType === 'radial') {
+          bg.style.background = `radial-gradient(circle at 35% 30%, ${gA}, ${gB} 55%, ${gC})`;
+        } else if (gType === 'mesh') {
+          bg.style.background = `radial-gradient(62% 58% at 18% 18%, ${gA}, transparent 68%), radial-gradient(60% 56% at 84% 26%, ${gC}, transparent 66%), radial-gradient(70% 62% at 50% 88%, ${gB}, ${gA} 100%)`;
+        } else {
+          bg.style.background = `linear-gradient(${S.home.bgAngle ?? 145}deg, ${gA}, ${gB})`;
+        }
       } else {
         bg.style.background = '';
         bg.style.backgroundImage = '';
         const valid = ALL_WPS.some((x) => x.id === S.home.wallpaper) ? S.home.wallpaper : 'silk';
         if (window.fluxBg?.ANIMATED.includes(valid)) {
+          window.fluxBg.setSpeed?.((S.home.bgSpeed ?? 100) / 100);
           window.fluxBg.set(valid);
         } else {
           window.fluxBg?.set(null);
@@ -1778,6 +2604,8 @@
     if (S.home.blur) fParts.push(`blur(${S.home.blur}px)`);
     if (S.home.bgHue) fParts.push(`hue-rotate(${S.home.bgHue}deg)`);
     if (S.home.bgSat !== undefined && Number(S.home.bgSat) !== 100) fParts.push(`saturate(${S.home.bgSat}%)`);
+    if (S.home.bgBright !== undefined && Number(S.home.bgBright) !== 100) fParts.push(`brightness(${S.home.bgBright}%)`);
+    if (S.home.bgContrast !== undefined && Number(S.home.bgContrast) !== 100) fParts.push(`contrast(${S.home.bgContrast}%)`);
     const bgFilter = fParts.join(' ');
     bg.style.filter = bgFilter;
     canvas.style.filter = bgFilter;
@@ -1794,13 +2622,20 @@
     renderShieldPill();
     const clockEl = $('#clock');
     const cStyle = S.home.clockStyle || 'thin';
-    ['medium', 'bold', 'serif', 'mono', 'stacked'].forEach((k) => clockEl.classList.toggle(`style-${k}`, cStyle === k));
+    ['medium', 'bold', 'serif', 'mono', 'stacked', 'flip', 'neon', 'minimal-bar'].forEach((k) => clockEl.classList.toggle(`style-${k}`, cStyle === k));
     clockEl.classList.toggle('grad-text', !!S.home.clockGradient);
     updateClock();
     renderShortcuts();
     renderBento();
     buildDrawer();
   }
+
+  // Smooth interactive cursor spotlight/aura tracking
+  window.addEventListener('pointermove', (e) => {
+    if (!S?.home?.cursorAura || S.home.cursorAura === 'none') return;
+    document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
+    document.documentElement.style.setProperty('--my', `${e.clientY}px`);
+  }, { passive: true });
 
   api.onSettings((next) => { S = next; apply(); });
   apply();

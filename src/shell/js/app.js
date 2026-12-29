@@ -66,6 +66,7 @@
     document.body.classList.toggle('floating', s.floatingContent !== false);
     document.body.classList.toggle('bmbar-on', !!s.bookmarksBar);
     document.body.classList.toggle('mac', F.isMac);
+    document.body.classList.toggle('win', F.isWin);
     document.body.classList.toggle('private', F.isPrivate);
     document.documentElement.style.setProperty('--accent', s.accent || '#0a84ff');
     const wp = s.home?.wallpaper || 'silk';
@@ -125,11 +126,29 @@
       F.h('span.sb-dot', { className: isHttp ? 'warn' : isWeb ? 'ok' : '' }),
       F.h('span.sb-url', { text: clean }),
       cleaned ? F.h('span.sb-tag', { text: 'Trackers stripped' }) : '',
-      isExt ? F.h('span.sb-tag', { text: '⌥Click Glance' }) : '',
+      isExt ? F.h('span.sb-tag', { text: F.isMac ? '⌥Click Glance' : 'Alt+Click Glance' }) : '',
     );
     el.classList.add('show');
     hoverTimer = setTimeout(() => el.classList.remove('show'), 5000);
   });
+
+  // Normalize macOS shortcut symbols (⌘/⌥/⇧) in tooltips & titles automatically on Windows/Linux
+  if (!F.isMac) {
+    const fixTips = (root = document) => {
+      root.querySelectorAll?.('[data-tip],[title]').forEach((el) => {
+        if (el.dataset?.tip && /[⌘⌥⇧]/.test(el.dataset.tip)) el.dataset.tip = F.fmtKeys(el.dataset.tip);
+        const t = el.getAttribute?.('title');
+        if (t && /[⌘⌥⇧]/.test(t)) el.setAttribute('title', F.fmtKeys(t));
+      });
+    };
+    fixTips(document);
+    new MutationObserver((muts) => {
+      for (const m of muts) {
+        if (m.type === 'attributes' && m.target) fixTips({ querySelectorAll: () => [m.target] });
+        else if (m.addedNodes?.length) m.addedNodes.forEach((n) => { if (n.nodeType === 1) { fixTips(n); fixTips({ querySelectorAll: () => [n] }); } });
+      }
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-tip', 'title'] });
+  }
 
   // Escape hierarchy
   F.on('escape', () => {

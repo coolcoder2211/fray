@@ -1771,7 +1771,7 @@
   }
 
   // ═══════════════════ FOCUS TIMER (POMODORO) ═══════════════════
-  const timerState = { remaining: 25 * 60, total: 25 * 60, running: false, interval: 0 };
+  const timerState = { remaining: 25 * 60, total: 25 * 60, running: false, endAt: 0, interval: 0 };
   function fmtTimer(sec) {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -1785,33 +1785,40 @@
       let badge = mBtn.querySelector('.foot-timer-badge');
       if (timerState.running) {
         if (!badge) { badge = F.h('span.foot-timer-badge'); mBtn.append(badge); }
-        badge.textContent = `${Math.ceil(timerState.remaining / 60)}m`;
+        badge.textContent = `${Math.max(1, Math.ceil(timerState.remaining / 60))}m`;
       } else if (badge) badge.remove();
     }
   }
   F.focusTimer = {
     start(mins) {
       if (typeof mins === 'number') { timerState.total = mins * 60; timerState.remaining = mins * 60; }
+      if (timerState.remaining <= 0) timerState.remaining = timerState.total;
       if (timerState.running) return;
       timerState.running = true;
+      timerState.endAt = Date.now() + timerState.remaining * 1000;
       clearInterval(timerState.interval);
       timerState.interval = setInterval(() => {
-        timerState.remaining = Math.max(0, timerState.remaining - 1);
+        timerState.remaining = Math.max(0, Math.ceil((timerState.endAt - Date.now()) / 1000));
         updateTimerUi();
         if (timerState.remaining <= 0) {
           clearInterval(timerState.interval);
           timerState.running = false;
+          timerState.endAt = 0;
           updateTimerUi();
           F.audio.chime?.();
           F.toast('Focus session complete', { icon: 'clock' });
           if (state.open && state.active === 'music') renderBody();
         }
-      }, 1000);
+      }, 250);
       updateTimerUi();
       if (state.open && state.active === 'music') renderBody();
     },
     pause() {
+      if (timerState.running && timerState.endAt) {
+        timerState.remaining = Math.max(0, Math.ceil((timerState.endAt - Date.now()) / 1000));
+      }
       timerState.running = false;
+      timerState.endAt = 0;
       clearInterval(timerState.interval);
       updateTimerUi();
       if (state.open && state.active === 'music') renderBody();
@@ -2663,22 +2670,46 @@
   // ═══════════════════ DOWNLOADS ═══════════════════
   function renderDownloads() {
     const pv = F.h('div.pv');
+    const items = (typeof F.getDownloads === 'function' && F.getDownloads().length) ? F.getDownloads() : state.downloads;
     const head = F.h('div.pv-head', {},
       F.h('h3', { html: `${F.icon('download')}<span>Downloads</span>` }),
-      F.h('button.ib.xs', { html: F.icon('trash'), dataset: { tip: 'Clear list' }, onclick: () => { state.downloads = state.downloads.filter((d) => d.state === 'progressing'); renderBody(); } }),
+      F.h('div', { style: { display: 'flex', gap: '4px' } },
+        F.h('button.ib.xs', { html: F.icon('folder'), dataset: { tip: 'Open Downloads folder' }, onclick: () => F.native.openDownloadsFolder?.() }),
+        F.h('button.ib.xs', {
+          html: F.icon('trash'),
+          dataset: { tip: 'Clear finished' },
+          onclick: () => {
+            state.downloads = state.downloads.filter((d) => d.state === 'progressing' || d.state === 'paused');
+            try {
+              const key = `fray_downloads_v1_${F.profileId || 'default'}`;
+              const kept = items.filter((d) => d.state === 'progressing' || d.state === 'paused');
+              localStorage.setItem(key, JSON.stringify(kept));
+              if (typeof F.getDownloads === 'function') {
+                const live = F.getDownloads();
+                live.length = 0;
+                live.push(...kept);
+              }
+            } catch { /* ignore */ }
+            renderBody();
+          },
+        }),
+      ),
     );
     const list = F.h('div.pv-scroll');
-    if (!state.downloads.length) {
+    if (!items.length) {
       list.append(F.h('div.pv-empty', {},
         F.h('div.em-ic', { html: F.icon('download') }),
         F.h('strong', { text: 'No downloads' }),
         F.h('span', { text: 'Files you download will appear here.' }),
       ));
     } else {
-      for (const d of state.downloads) {
+      for (const d of items) {
         const pct = d.total ? Math.round((d.received / d.total) * 100) : 0;
-        const sub = d.state === 'progressing'
-          ? `${F.bytes(d.received)}${d.total ? ` / ${F.bytes(d.total)} (${pct}%)` : ''}`
+        const isProg = d.state === 'progressing';
+        const isPaused = d.state === 'paused';
+        const sub = isProg
+          ? `${F.bytes(d.received)}${d.total ? ` / ${F.bytes(d.total)} (${pct}%)` : ''}${d.speed ? ` · ${F.bytes(d.speed)}/s` : ''}`
+          : isPaused ? `Paused · ${F.bytes(d.received)}${d.total ? ` / ${F.bytes(d.total)}` : ''}`
           : d.state === 'completed' ? `${F.bytes(d.total || d.received)} · Completed`
           : d.state;
         const row = F.h('div.row', { onclick: () => { if (d.state === 'completed') F.native.openDownload(d.path); } },
@@ -2686,11 +2717,21 @@
           F.h('div.r-main', {},
             F.h('div.r-title', { text: d.name }),
             F.h('div.r-sub', { text: sub }),
-            d.state === 'progressing' ? F.h('div.progress', {}, F.h('i', { style: { width: `${pct}%` } })) : '',
+            (isProg || isPaused) ? F.h('div.progress', {}, F.h('i', { style: { width: `${pct}%` } })) : '',
           ),
-          d.state === 'progressing'
-            ? F.h('button.ib.xs', { html: F.icon('x'), dataset: { tip: 'Cancel' }, onclick: (e) => { e.stopPropagation(); F.native.cancelDownload(d.id); } })
-            : F.h('button.ib.xs.r-act', { html: F.icon('external'), dataset: { tip: 'Show in Finder' }, onclick: (e) => { e.stopPropagation(); F.native.showDownload(d.path); } }),
+          isProg
+            ? F.h('div', { style: { display: 'flex', gap: '2px' } },
+                F.h('button.ib.xs', { html: F.icon('pause'), dataset: { tip: 'Pause' }, onclick: (e) => { e.stopPropagation(); F.native.pauseDownload?.(d.id); } }),
+                F.h('button.ib.xs', { html: F.icon('x'), dataset: { tip: 'Cancel' }, onclick: (e) => { e.stopPropagation(); F.native.cancelDownload(d.id); } }),
+              )
+            : isPaused
+              ? F.h('div', { style: { display: 'flex', gap: '2px' } },
+                  F.h('button.ib.xs', { html: F.icon('play'), dataset: { tip: 'Resume' }, onclick: (e) => { e.stopPropagation(); F.native.resumeDownload?.(d.id); } }),
+                  F.h('button.ib.xs', { html: F.icon('x'), dataset: { tip: 'Cancel' }, onclick: (e) => { e.stopPropagation(); F.native.cancelDownload(d.id); } }),
+                )
+              : d.state === 'completed'
+                ? F.h('button.ib.xs.r-act', { html: F.icon('folder'), dataset: { tip: 'Show in Finder' }, onclick: (e) => { e.stopPropagation(); F.native.showDownload(d.path); } })
+                : (d.url ? F.h('button.ib.xs.r-act', { html: F.icon('reload'), dataset: { tip: 'Retry' }, onclick: (e) => { e.stopPropagation(); F.native.retryDownload?.(d.url); } }) : ''),
         );
         list.append(row);
       }

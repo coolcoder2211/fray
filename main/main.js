@@ -28,6 +28,8 @@ app.commandLine.appendSwitch('enable-smooth-scrolling');
 app.commandLine.appendSwitch('enable-zero-copy');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 const IS_MAC = process.platform === 'darwin';
+const IS_WIN = process.platform === 'win32';
+const IS_SMOKE_TEST = process.argv.includes('--smoke-test');
 const ROOT = path.join(__dirname, '..');
 const PAGES = path.join(ROOT, 'src', 'pages');
 const PARTITION = 'persist:flux';
@@ -318,20 +320,62 @@ function configureSession(ses) {
   ses.protocol.handle('flux', servePage);
   applyNetworkLimiter(settings()?.limiter);
 
+  const isPrivateLanHost = (h) => /^(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\]|::1)/i.test(h || '');
+  const TRACKER_PARAMS = new Set([
+    'fbclid', 'gclid', 'dclid', 'msclkid', 'yclid', 'igshid', 'mc_cid', 'mc_eid',
+    '_hsenc', '_hsmi', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
+  ]);
+
   ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, cb) => {
     const s = settings(wcProfileId(details.webContents));
     try {
       const u = new URL(details.url);
-      if (s.privacy.httpsUpgrade && details.resourceType === 'mainFrame' && u.protocol === 'http:'
-        && !/^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(u.hostname)) {
+      const pageUrl = details.webContents?.getURL() || '';
+      let pageHost = '';
+      try { pageHost = new URL(pageUrl).hostname.replace(/^www\./, ''); } catch { /* */ }
+
+      // 1. Always-HTTPS Upgrade (main frame, excluding local dev hosts)
+      if (s.privacy.httpsUpgrade !== false && details.resourceType === 'mainFrame' && u.protocol === 'http:'
+        && !isPrivateLanHost(u.hostname)) {
         u.protocol = 'https:';
         return cb({ redirectURL: u.toString() });
       }
+
+      // 2. Live URL Tracking Parameter Stripper (strips fbclid, gclid, utm_*, etc. before page load)
+      if (s.privacy.stripUrlTrackers !== false && details.resourceType === 'mainFrame' && /^https?:$/.test(u.protocol) && u.search) {
+        let stripped = false;
+        for (const k of [...u.searchParams.keys()]) {
+          if (TRACKER_PARAMS.has(k.toLowerCase())) { u.searchParams.delete(k); stripped = true; }
+        }
+        if (stripped) {
+          bumpBlocked();
+          return cb({ redirectURL: u.toString() });
+        }
+      }
+
+      // 3. Local Network / Port-Scan Attack Blocker (public websites cannot probe localhost / LAN IPs)
+      if (s.privacy.blockLocalhostScan !== false && details.resourceType !== 'mainFrame'
+        && /^https?:$/.test(u.protocol) && isPrivateLanHost(u.hostname)
+        && pageHost && !isPrivateLanHost(pageHost) && !/^(fray|flux)$/.test(pageHost)) {
+        bumpBlocked();
+        const wc = details.webContents;
+        const host = wc && !wc.isDestroyed() && wc.hostWebContents;
+        if (host && !host.isDestroyed()) host.send('shield:blocked', { wcId: wc.id, host: `${u.hostname} (local scan)` });
+        return cb({ cancel: true });
+      }
+
+      // 4. Phishing & Cryptominer Shield
+      if (s.privacy.phishingGuard !== false && /^https?:$/.test(u.protocol) && adblocker.isThreat?.(u)) {
+        bumpBlocked();
+        const wc = details.webContents;
+        const host = wc && !wc.isDestroyed() && wc.hostWebContents;
+        if (host && !host.isDestroyed()) host.send('shield:blocked', { wcId: wc.id, host: u.hostname });
+        return cb({ cancel: true });
+      }
+
+      // 5. Network Ad & Tracker Blocker
       if (s.privacy.adblock && /^https?:$/.test(u.protocol) && adblocker.isBlocked(u, details.resourceType)) {
-        // Respect per-site Flux Shield allowlist & never block requests on or to auth/sign-in pages
-        const pageHost = (() => {
-          try { return new URL(details.webContents?.getURL() || '').hostname.replace(/^www\./, ''); } catch { return ''; }
-        })();
+        // Respect per-site Fray Shield allowlist & never block requests on or to auth/sign-in pages
         const authRe = /(^|\.)(accounts\.google\.[a-z.]+|accounts\.youtube\.com|myaccount\.google\.com|apis\.google\.com|gstatic\.com|googleusercontent\.com|clients6\.google\.com|appleid\.apple\.com|login\.microsoftonline\.com|login\.live\.com|account\.live\.com|account\.microsoft\.com|microsoftonline\.com|msauth\.net|msftauth\.net|live\.com|outlook\.com|office\.com|auth0\.com|okta\.com|duosecurity\.com|recaptcha\.net|hcaptcha\.com|challenges\.cloudflare\.com)$/i;
         if (authRe.test(u.hostname) || (pageHost && (
           authRe.test(pageHost)
@@ -369,7 +413,21 @@ function configureSession(ses) {
       return cb({ requestHeaders: h });
     }
 
-    if (settings(wcProfileId(details.webContents)).privacy.gpc) { h['Sec-GPC'] = '1'; h['DNT'] = '1'; }
+    const curPriv = settings(wcProfileId(details.webContents)).privacy || {};
+    if (curPriv.gpc) { h['Sec-GPC'] = '1'; h['DNT'] = '1'; }
+    // Cross-origin Referrer trimming: only send origin, never private paths/queries across domains
+    if (curPriv.trimReferrer !== false) {
+      const refKey = Object.keys(h).find((k) => k.toLowerCase() === 'referer');
+      if (refKey && h[refKey]) {
+        try {
+          const refU = new URL(h[refKey]);
+          const dstU = new URL(details.url);
+          if (refU.origin !== dstU.origin && /^https?:$/.test(refU.protocol)) {
+            h[refKey] = `${refU.origin}/`;
+          }
+        } catch { /* ignore */ }
+      }
+    }
     for (const k of Object.keys(h)) {
       const lk = k.toLowerCase();
       if (lk === 'sec-ch-ua' || lk === 'sec-ch-ua-full-version-list' || lk === 'sec-ch-prefers-color-scheme') delete h[k];
@@ -419,10 +477,41 @@ function configureSession(ses) {
     }
     item.setSavePath(target);
     downloads.set(id, item);
-    const send = (state) => broadcast('download:update', {
-      id, name: path.basename(target), path: target, url: item.getURL(), state,
-      received: item.getReceivedBytes(), total: item.getTotalBytes(), started: item.getStartTime() * 1000,
-    });
+    let lastBytes = 0;
+    let lastTs = Date.now();
+    let smoothSpeed = 0;
+    const startedMs = (item.getStartTime() || Date.now() / 1000) * 1000;
+    const send = (state) => {
+      const now = Date.now();
+      const received = item.getReceivedBytes();
+      const total = item.getTotalBytes();
+      const paused = item.isPaused();
+      const dt = (now - lastTs) / 1000;
+      if (dt >= 0.25 && !paused && state === 'progressing') {
+        const inst = Math.max(0, (received - lastBytes) / dt);
+        smoothSpeed = smoothSpeed ? (smoothSpeed * 0.65 + inst * 0.35) : inst;
+        lastBytes = received;
+        lastTs = now;
+      }
+      const speed = (state === 'progressing' && !paused) ? Math.round(smoothSpeed) : 0;
+      const eta = (speed > 0 && total > received) ? Math.ceil((total - received) / speed) : 0;
+      broadcast('download:update', {
+        id,
+        name: path.basename(target),
+        path: target,
+        url: item.getURL(),
+        mime: item.getMimeType() || '',
+        state: paused && state === 'progressing' ? 'paused' : state,
+        paused,
+        canResume: item.canResume(),
+        received,
+        total,
+        speed,
+        eta,
+        started: startedMs,
+        updatedAt: now,
+      });
+    };
     send('progressing');
     item.on('updated', (_e, state) => send(state === 'interrupted' ? 'interrupted' : 'progressing'));
     item.once('done', (_e, state) => { send(state); downloads.delete(id); });
@@ -521,12 +610,23 @@ function applyWindowLook(profileId = null) {
   }).catch(() => {});
 
   for (const win of BrowserWindow.getAllWindows()) {
-    if (!IS_MAC || !win.__flux) continue;
+    if (!win.__flux) continue;
     if (profileId && win.__profileId !== profileId) continue;
     const s = settings(win.__profileId || 'default');
     const isLight = s.theme === 'light' || (s.theme === 'system' && !nativeTheme.shouldUseDarkColors);
-    win.setVibrancy(s.glass ? 'under-window' : null);
-    if (!s.glass) win.setBackgroundColor(isLight ? '#eceef2' : '#0e0e10');
+    if (IS_MAC) {
+      win.setVibrancy(s.glass ? 'under-window' : null);
+      if (!s.glass) win.setBackgroundColor(isLight ? '#eceef2' : '#0e0e10');
+    } else if (IS_WIN) {
+      win.setBackgroundColor(isLight ? '#eceef3' : '#0b0b12');
+      try {
+        win.setTitleBarOverlay({
+          color: '#00000000',
+          symbolColor: isLight ? '#18191f' : '#e8e8f0',
+          height: 34,
+        });
+      } catch { /* unsupported on older Windows */ }
+    }
   }
 }
 
@@ -565,18 +665,27 @@ function createWindow({ isPrivate = false, isGuest = false, profileId = 'default
   const pid = isGuest ? 'guest' : (prof?.id || 'default');
   const s = settings(pid);
   const titleLabel = isPrivate ? 'Fray — Private' : isGuest ? 'Fray — Guest' : pid !== 'default' ? `Fray — ${prof.name}` : 'Fray';
+  const isLightInit = s.theme === 'light' || (s.theme === 'system' && !nativeTheme.shouldUseDarkColors);
+  const winIcoPath = path.join(ROOT, 'build', 'icon.ico');
+  const winIcon = IS_WIN && fs.existsSync(winIcoPath) ? winIcoPath : path.join(ROOT, 'build', 'icon.png');
   const win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 640, minHeight: 420,
     title: titleLabel,
     show: false,
-    backgroundColor: IS_MAC && s.glass ? '#00000000' : '#0b0b12',
+    autoHideMenuBar: !IS_MAC,
+    backgroundColor: IS_MAC && s.glass ? '#00000000' : (isLightInit ? '#eceef3' : '#0b0b12'),
     ...(IS_MAC ? {
       titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 15 },
       vibrancy: s.glass ? 'under-window' : undefined, visualEffectState: 'active',
     } : {
-      titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#e8e8f0', height: 44 },
+      titleBarStyle: 'hidden',
+      titleBarOverlay: {
+        color: '#00000000',
+        symbolColor: isLightInit ? '#18191f' : '#e8e8f0',
+        height: 34,
+      },
     }),
-    icon: path.join(ROOT, 'build', 'icon.png'),
+    icon: winIcon,
     webPreferences: {
       preload: path.join(__dirname, 'preload-shell.js'),
       webviewTag: true, contextIsolation: true, nodeIntegration: false, sandbox: true,
@@ -594,7 +703,46 @@ function createWindow({ isPrivate = false, isGuest = false, profileId = 'default
   const sameProfileWins = BrowserWindow.getAllWindows().filter((w) => w.__flux && w.__profileId === pid && !w.__private);
   if (sameProfileWins.length === 1 && !isPrivate && !isGuest) q.set('primary', '1');
   win.loadFile(path.join(ROOT, 'src', 'shell', 'index.html'), { search: q.toString() });
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { if (!IS_SMOKE_TEST) win.show(); });
+  if (IS_SMOKE_TEST) {
+    const errors = [];
+    win.webContents.on('console-message', (_e, level, msg) => {
+      if (level >= 3) errors.push(String(msg));
+    });
+    win.webContents.on('did-fail-load', (_e, code, desc) => {
+      errors.push(`did-fail-load ${code}: ${desc}`);
+    });
+    win.webContents.once('did-finish-load', () => {
+      setTimeout(async () => {
+        try {
+          const probe = await win.webContents.executeJavaScript(`(() => {
+            const F = window.F;
+            return {
+              hasF: Boolean(F),
+              platform: F?.native?.platform || '',
+              isWin: Boolean(F?.isWin),
+              isMac: Boolean(F?.isMac),
+              bodyWin: document.body.classList.contains('win'),
+              bodyMac: document.body.classList.contains('mac'),
+              mod: F?.mod || '',
+              fmtSample: F?.fmtKeys ? F.fmtKeys('⌘⇧T') : '',
+              tabsCount: Array.isArray(F?.tabs) ? F.tabs.length : 0,
+              hasWali: Boolean(F?.wali),
+              hasDownloadsBtn: Boolean(document.querySelector('#btn-dl')),
+              backTip: document.querySelector('#btn-back')?.dataset?.tip || '',
+            };
+          })()`);
+          const ok = probe.hasF && probe.tabsCount >= 1 && probe.hasWali && probe.hasDownloadsBtn && errors.length === 0
+            && (!IS_WIN || (probe.isWin && probe.bodyWin && probe.fmtSample === 'Ctrl+Shift+T' && !probe.backTip.includes('⌘')));
+          console.log(`${ok ? 'SMOKE_TEST_PASS' : 'SMOKE_TEST_FAIL'} ${JSON.stringify({ platform: process.platform, arch: process.arch, probe, errors })}`);
+          app.exit(ok ? 0 : 1);
+        } catch (err) {
+          console.error('SMOKE_TEST_FAIL', err?.message || err);
+          app.exit(1);
+        }
+      }, 2800);
+    });
+  }
   win.on('enter-full-screen', () => win.webContents.send('window:fullscreen', true));
   win.on('leave-full-screen', () => win.webContents.send('window:fullscreen', false));
   win.on('focus', () => {
@@ -616,6 +764,11 @@ function createWindow({ isPrivate = false, isGuest = false, profileId = 'default
     prefs.spellcheck = true;
     if (!/^(https?:|flux:|chrome-extension:|about:|data:|file:|blob:)/.test(params.src || 'about:blank')) params.src = 'about:blank';
   });
+  if (process.argv.includes('--onboarding')) {
+    win.webContents.once('did-finish-load', () => {
+      setTimeout(() => { if (!win.isDestroyed()) win.webContents.send('cmd', 'onboarding'); }, 520);
+    });
+  }
   return win;
 }
 
@@ -1260,6 +1413,64 @@ function registerIpc() {
   });
   ipcMain.handle('download:open', (_e, p) => shell.openPath(p));
   ipcMain.handle('download:show', (_e, p) => shell.showItemInFolder(p));
+  ipcMain.handle('download:openFolder', () => shell.openPath(app.getPath('downloads')));
+  ipcMain.handle('download:pause', (_e, id) => {
+    const it = downloads.get(id);
+    if (it && !it.isPaused()) {
+      it.pause();
+      broadcast('download:update', {
+        id,
+        name: path.basename(it.getSavePath() || it.getFilename()),
+        path: it.getSavePath(),
+        url: it.getURL(),
+        mime: it.getMimeType() || '',
+        state: 'paused',
+        paused: true,
+        canResume: it.canResume(),
+        received: it.getReceivedBytes(),
+        total: it.getTotalBytes(),
+        speed: 0,
+        eta: 0,
+        started: (it.getStartTime() || Date.now() / 1000) * 1000,
+        updatedAt: Date.now(),
+      });
+    }
+    return true;
+  });
+  ipcMain.handle('download:resume', (_e, id) => {
+    const it = downloads.get(id);
+    if (it && it.canResume()) {
+      it.resume();
+      broadcast('download:update', {
+        id,
+        name: path.basename(it.getSavePath() || it.getFilename()),
+        path: it.getSavePath(),
+        url: it.getURL(),
+        mime: it.getMimeType() || '',
+        state: 'progressing',
+        paused: false,
+        canResume: true,
+        received: it.getReceivedBytes(),
+        total: it.getTotalBytes(),
+        speed: 0,
+        eta: 0,
+        started: (it.getStartTime() || Date.now() / 1000) * 1000,
+        updatedAt: Date.now(),
+      });
+    }
+    return true;
+  });
+  ipcMain.handle('download:retry', (e, url) => {
+    const u = String(url || '').trim();
+    if (!/^https?:\/\//i.test(u)) return false;
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (win && !win.isDestroyed()) {
+      const ses = session.fromPartition(win.__fluxPartition || PARTITION);
+      ses.downloadURL(u);
+      return true;
+    }
+    return false;
+  });
   ipcMain.handle('download:cancel', (_e, id) => downloads.get(id)?.cancel());
   ipcMain.handle('default-browser', () => {
     app.setAsDefaultProtocolClient('http');
@@ -2096,7 +2307,26 @@ function registerIpc() {
     if (synth.ok && synth.chunks?.length) {
       return { ok: true, mode: 'audio', mime: synth.mime, chunks: synth.chunks, provider: synth.provider };
     }
-    // Offline fallback to macOS Samantha natural voice
+    // Offline fallback: macOS Samantha voice OR Windows System.Speech native TTS
+    if (IS_WIN) {
+      const { spawn } = require('child_process');
+      const psScript = `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate = 1; $s.Speak([Console]::In.ReadToEnd())`;
+      const proc = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', psScript], {
+        stdio: ['pipe', 'ignore', 'ignore'],
+        windowsHide: true,
+      });
+      waliSpeakProc = proc;
+      try { proc.stdin.end(clean); } catch { /* ignore */ }
+      proc.on('close', () => {
+        if (waliSpeakProc === proc) waliSpeakProc = null;
+        if (!e.sender.isDestroyed()) e.sender.send('flux:speakDone', { turnId });
+      });
+      proc.on('error', () => {
+        if (waliSpeakProc === proc) waliSpeakProc = null;
+        if (!e.sender.isDestroyed()) e.sender.send('flux:speakDone', { turnId, error: true });
+      });
+      return { ok: true, mode: 'say' };
+    }
     if (!IS_MAC) return { ok: false };
     const { spawn } = require('child_process');
     const proc = spawn('/usr/bin/say', ['-v', 'Samantha', '-r', '186', clean], { stdio: 'ignore' });
@@ -2246,13 +2476,20 @@ function openExternalUrl(url) {
   if (win) { win.webContents.send('tab:open', { url }); win.show(); win.focus(); } else pendingUrls.push(url);
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (!IS_SMOKE_TEST && !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', (_e, argv) => {
     const url = argv.find((a) => /^https?:\/\//.test(a));
     if (url) openExternalUrl(url);
-    else BrowserWindow.getAllWindows()[0]?.focus();
+    else {
+      const w = BrowserWindow.getAllWindows()[0];
+      if (w) {
+        if (w.isMinimized()) w.restore();
+        w.show();
+        w.focus();
+      }
+    }
   });
   app.on('open-url', (e, url) => { e.preventDefault(); if (app.isReady()) openExternalUrl(url); else pendingUrls.push(url); });
 

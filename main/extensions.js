@@ -35,7 +35,9 @@ function unzipArchive(zipFile, destDir) {
   if (process.platform === 'darwin') {
     execFileSync('/usr/bin/ditto', ['-x', '-k', zipFile, destDir]);
   } else if (process.platform === 'win32') {
-    execFileSync('powershell', ['-NoProfile', '-Command', `Expand-Archive -Force -LiteralPath '${zipFile}' -DestinationPath '${destDir}'`]);
+    const safeZip = String(zipFile).replace(/'/g, "''");
+    const safeDest = String(destDir).replace(/'/g, "''");
+    execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -Force -LiteralPath '${safeZip}' -DestinationPath '${safeDest}'`], { windowsHide: true });
   } else {
     execFileSync('unzip', ['-q', '-o', zipFile, '-d', destDir]);
   }

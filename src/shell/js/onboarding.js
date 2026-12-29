@@ -1,4 +1,4 @@
-/* Fray — Modern Native macOS Setup Assistant (Shift+Option+K to replay anytime) */
+/* Fray — Native macOS First-Run Intro (Shift+Option+K to replay anytime) */
 'use strict';
 (() => {
   const $ = F.$;
@@ -9,22 +9,15 @@
   let signedInProfile = null;
   let activeWorldId = '';
 
-  const STEPS = [
-    { id: 'welcome', label: 'Welcome', icon: 'home' },
-    { id: 'style', label: 'Style & Theme', icon: 'wand' },
-    { id: 'layout', label: 'Layout & Backdrop', icon: 'layers' },
-    { id: 'privacy', label: 'Privacy & Shield', icon: 'shield' },
-    { id: 'defaults', label: 'Search & Ready', icon: 'sparkles' },
-  ];
+  const TOTAL_STEPS = 4;
 
   const STARTER_WORLDS = [
     {
       id: 'arctic-silk',
       name: 'Arctic Silk',
-      tag: 'Light · Left Sidebar',
       mode: 'light',
       sbBg: 'linear-gradient(165deg,#dbeafe,#f0f9ff)',
-      canvasBg: 'linear-gradient(145deg,#f8fafc,#e0f2fe 55%,#f1f5f9)',
+      canvasBg: 'linear-gradient(145deg,#f8fafc,#e0f2fe 58%,#f1f5f9)',
       accent: '#2563eb',
       wire: 'left',
       patch: {
@@ -37,7 +30,6 @@
     {
       id: 'nordic-aurora',
       name: 'Nordic Aurora',
-      tag: 'Light · Top Tabs & Dock',
       mode: 'light',
       sbBg: 'linear-gradient(165deg,#e0f2fe,#ecfeff)',
       canvasBg: 'linear-gradient(155deg,#f0f9ff,#bae6fd 52%,#ccfbf1)',
@@ -52,8 +44,7 @@
     },
     {
       id: 'warm-editorial',
-      name: 'Warm Editorial',
-      tag: 'Light · Right Sidebar',
+      name: 'Warm Paper',
       mode: 'light',
       sbBg: 'linear-gradient(165deg,#f2e4d3,#faf5ee)',
       canvasBg: 'linear-gradient(150deg,#faf6f0,#f3eadc)',
@@ -68,8 +59,7 @@
     },
     {
       id: 'sakura-waves',
-      name: 'Sakura Waves',
-      tag: 'Light · Blush Quartz',
+      name: 'Sakura',
       mode: 'light',
       sbBg: 'linear-gradient(165deg,#fce7f3,#fdf2f8)',
       canvasBg: 'linear-gradient(145deg,#fff5f9,#fbcfe8 60%,#fdf2f8)',
@@ -84,8 +74,7 @@
     },
     {
       id: 'obsidian-silk',
-      name: 'Obsidian Silk',
-      tag: 'Dark · Midnight Cobalt',
+      name: 'Obsidian',
       mode: 'dark',
       sbBg: 'linear-gradient(160deg,#1e3a6e,#0b1120)',
       canvasBg: 'linear-gradient(150deg,#0f172a,#1e293b 55%,#090d16)',
@@ -100,8 +89,7 @@
     },
     {
       id: 'matrix-os',
-      name: 'Matrix Terminal',
-      tag: 'Dark · Emerald Rain',
+      name: 'Matrix',
       mode: 'dark',
       sbBg: 'linear-gradient(160deg,#064e3b,#04130f)',
       canvasBg: 'linear-gradient(155deg,#02150d,#064e3b 58%,#010a06)',
@@ -126,11 +114,11 @@
     ['lava', 'Lava', 'linear-gradient(145deg,#ddd6fe,#fbcfe8,#ede9fe)', 'linear-gradient(145deg,#4c1d95,#1e1b4b)'],
     ['matrix', 'Matrix', 'linear-gradient(145deg,#065f46,#064e3b,#022c22)', 'linear-gradient(145deg,#064e3b,#020617)'],
     ['stars', 'Stars', 'linear-gradient(145deg,#c7d2fe,#e0e7ff,#f8fafc)', 'radial-gradient(circle at 30% 30%,#312e81,#090a14)'],
-    ['atmo', 'Atmosphere', 'linear-gradient(145deg,#fde68a,#fed7aa,#faf5ee)', 'linear-gradient(145deg,#292524,#1c1917)'],
+    ['atmo', 'Warm', 'linear-gradient(145deg,#fde68a,#fed7aa,#faf5ee)', 'linear-gradient(145deg,#292524,#1c1917)'],
   ];
 
   const go = (next) => {
-    const target = F.clamp(next, 0, STEPS.length - 1);
+    const target = F.clamp(next, 0, TOTAL_STEPS - 1);
     dir = target >= step ? 1 : -1;
     step = target;
     showAuth = false;
@@ -149,7 +137,7 @@
       if (signedInProfile && signedInProfile.id !== F.profileId) {
         F.native.profilesOpen?.({ profileId: signedInProfile.id });
       }
-    }, 220);
+    }, 200);
   };
 
   function toggleRow(title, sub, checked, onChange) {
@@ -171,8 +159,7 @@
       const col = signedInProfile.color || '#2563eb';
       const lightAv = F.isLightHex?.(col);
       body.append(
-        F.h('div.ob-hdr', {},
-          F.h('span.ob-step-tag', { text: 'PROFILE CONNECTED' }),
+        F.h('div.ob-hdr.center', {},
           F.h('h1.ob-title', { text: `Signed in as ${signedInProfile.name}` }),
           F.h('p.ob-desc', { text: signedInProfile.email || 'Your Fray profile is ready.' }),
         ),
@@ -189,7 +176,7 @@
           ),
           F.h('button.btn.sm', { text: 'Switch', onclick: () => { signedInProfile = null; render(); } }),
         ),
-        F.h('div', { style: { marginTop: '4px' } },
+        F.h('div', { style: { display: 'flex', justifyContent: 'center', marginTop: '4px' } },
           F.h('button.btn.primary', { text: 'Back to Setup', onclick: () => { showAuth = false; render(); } }),
         ),
       );
@@ -204,7 +191,6 @@
         onBack: () => { showAuth = false; render(); },
         onSkipGuest: () => {
           showAuth = false;
-          F.toast('Continuing as Guest', { icon: 'eyeoff' });
           render();
         },
         onSuccess: (prof) => {
@@ -225,54 +211,44 @@
     const isLight = s.theme === 'light' || (s.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
 
     if (step === 0) {
-      // Step 1 — Clean Editorial Welcome
+      // Step 1 — Simple, calm native macOS Welcome (no marketing cards or badges)
       body.append(
-        F.h('div.ob-hero', {},
-          F.h('div.ob-hero-icon', { html: F.LOGO }),
-          F.h('div.ob-hero-text', {},
-            F.h('span.ob-step-tag', { text: '100% OPEN SOURCE · MACOS' }),
-            F.h('h1.ob-hero-title', { text: 'Welcome to Fray.' }),
-            F.h('p.ob-hero-sub', { text: 'Browse lighter with native ad blocking, limitless Homescreen Studio customization, and zero telemetry.' }),
+        F.h('div.ob-welcome-clean', {},
+          F.h('div.ob-welcome-logo', { html: F.LOGO }),
+          F.h('h1.ob-welcome-h1', { text: 'Welcome to Fray' }),
+          F.h('p.ob-welcome-p', { text: 'A fast, quiet browser for your Mac. Let’s set up your look and defaults in a few clicks.' }),
+          F.h('div.ob-welcome-actions', {},
+            F.h('button.btn.primary.ob-start-btn', {
+              text: 'Get Started',
+              onclick: () => go(1),
+            }),
+            F.h('div.ob-welcome-links', {},
+              F.h('button.ob-text-link', {
+                text: 'Import bookmarks from Chrome or Safari…',
+                onclick: async () => {
+                  const r = await F.native.importBookmarks();
+                  F.toast(r?.count ? `Imported ${r.count} bookmarks` : 'No bookmarks imported', { icon: 'bookmark' });
+                },
+              }),
+              F.h('span.ob-sep-dot', { text: '·' }),
+              F.h('button.ob-text-link', {
+                text: signedInProfile ? `Profile: ${signedInProfile.name}` : 'Sign in',
+                onclick: () => { showAuth = true; render(); },
+              }),
+            ),
           ),
-        ),
-        F.h('div.ob-feat-grid', {},
-          [
-            ['wand', 'Homescreen Studio', 'Switch between vertical sidebars, top tabs, docks, and 14 live 60fps shaders in one click.'],
-            ['shield', 'Fray Shield Built In', 'Blocks ads, trackers, and cookie banners natively at the network layer — toggle per site.'],
-            ['sparkles', 'Sidebar AI & Wali', 'Keep ChatGPT, Claude, or Gemini beside any tab, or preview Wali AI in Closed Beta.'],
-            ['layers', 'Workspaces & Extensions', 'Separate work and personal tabs, add Chrome extensions, and play focus soundscapes.'],
-          ].map(([ic, title, desc]) => F.h('div.ob-feat-card', {},
-            F.h('span.ob-feat-ic', { html: F.icon(ic) }),
-            F.h('strong', { text: title }),
-            F.h('span', { text: desc }),
-          )),
-        ),
-        F.h('div.ob-account-bar', {},
-          F.h('div', {},
-            F.h('strong', { text: signedInProfile ? `Signed in as ${signedInProfile.name}` : 'Optional: Sync or create a profile' }),
-            F.h('small', { text: signedInProfile ? 'Your profile is connected.' : 'Fray works locally with zero account required — sign in only if you want profiles.' }),
-          ),
-          F.h('button.btn.sm', {
-            text: signedInProfile ? 'Manage Profile' : 'Sign In / Create',
-            onclick: () => { showAuth = true; render(); },
-          }),
         ),
       );
     } else if (step === 1) {
-      // Step 2 — Style & Starter Worlds (Live Preview Behind Window)
+      // Step 2 — Pick a look (Live behind the sheet)
       const curTheme = s.theme || 'dark';
       const themeSeg = F.h('div.ob-seg', {},
-        [
-          ['light', 'Light'],
-          ['dark', 'Dark'],
-          ['system', 'Auto'],
-        ].map(([id, label]) => F.h(`button${curTheme === id ? '.sel' : ''}`, {
-          text: label,
-          onclick: async () => {
-            await F.patchSettings({ theme: id });
-            render();
-          },
-        })),
+        [['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']].map(([id, label]) =>
+          F.h(`button${curTheme === id ? '.sel' : ''}`, {
+            text: label,
+            onclick: async () => { await F.patchSettings({ theme: id }); render(); },
+          }),
+        ),
       );
 
       const worldGrid = F.h('div.ob-world-grid', {},
@@ -293,13 +269,10 @@
               ),
               F.h('div.ob-mini-canvas', { style: { background: w.canvasBg } },
                 F.h('span.ob-mini-clock', { style: { background: w.mode === 'light' ? 'rgba(15,23,42,.22)' : 'rgba(255,255,255,.32)' } }),
-                F.h('span.ob-mini-pill', { style: { background: w.mode === 'light' ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.16)' } }),
+                F.h('span.ob-mini-pill', { style: { background: w.mode === 'light' ? 'rgba(255,255,255,.88)' : 'rgba(255,255,255,.16)' } }),
               ),
             ),
-            F.h('div.ob-world-meta', {},
-              F.h('strong', { text: w.name }),
-              F.h('small', { text: w.tag }),
-            ),
+            F.h('span.ob-world-name', { text: w.name }),
           );
         }),
       );
@@ -313,19 +286,15 @@
 
       body.append(
         F.h('div.ob-hdr', {},
-          F.h('span.ob-step-tag', { text: 'STEP 02 · APPEARANCE' }),
-          F.h('h1.ob-title', { text: 'Choose your look' }),
-          F.h('p.ob-desc', { text: 'Everything updates live behind this window — websites like Google automatically match your Light or Dark mode.' }),
+          F.h('h1.ob-title', { text: 'Pick a look' }),
+          F.h('p.ob-desc', { text: 'Changes preview live behind this window. Websites like Google follow your Light or Dark mode.' }),
         ),
-        F.h('div.ob-field-row', {}, F.h('span.ob-lbl', { text: 'Appearance Mode' }), themeSeg),
-        F.h('div.ob-field-col', {},
-          F.h('span.ob-lbl', { text: '1-Click Starter Worlds' }),
-          worldGrid,
-        ),
-        F.h('div.ob-field-row', {}, F.h('span.ob-lbl', { text: 'Accent Color' }), accRow),
+        F.h('div.ob-field-row', {}, F.h('span.ob-lbl', { text: 'Appearance' }), themeSeg),
+        worldGrid,
+        F.h('div.ob-field-row', {}, F.h('span.ob-lbl', { text: 'Accent' }), accRow),
       );
     } else if (step === 2) {
-      // Step 3 — Layout & Homescreen Backdrop
+      // Step 3 — Tabs & Background
       const home = s.home || {};
       const activeWp = home.wallpaper || 'silk';
       const hasVideo = !!s.studio?.videoWallpaperUrl;
@@ -333,10 +302,10 @@
 
       const layoutCards = F.h('div.ob-layout-grid-3', {},
         [
-          ['left', 'Left Sidebar', 'Vertical tabs on left', { tabLayout: 'vertical', sidebarPos: 'left' }],
-          ['top', 'Top Tabs', 'Classic horizontal bar', { tabLayout: 'horizontal', sidebarPos: 'left' }],
-          ['right', 'Right Sidebar', 'Editorial right rail', { tabLayout: 'vertical', sidebarPos: 'right' }],
-        ].map(([id, title, sub, patch]) => F.h(`button.ob-layout-card${curMode === id ? '.sel' : ''}`, {
+          ['left', 'Left sidebar', { tabLayout: 'vertical', sidebarPos: 'left' }],
+          ['top', 'Top tabs', { tabLayout: 'horizontal', sidebarPos: 'left' }],
+          ['right', 'Right sidebar', { tabLayout: 'vertical', sidebarPos: 'right' }],
+        ].map(([id, title, patch]) => F.h(`button.ob-layout-card${curMode === id ? '.sel' : ''}`, {
           onclick: async () => { await F.patchSettings(patch); render(); },
         },
           F.h(`div.ob-wire.${id}`, {},
@@ -344,7 +313,6 @@
             F.h('div.ob-wire-page'),
           ),
           F.h('strong', { text: title }),
-          F.h('small', { text: sub }),
         )),
       );
 
@@ -363,18 +331,18 @@
       );
 
       const pickImgBtn = F.h('button.btn.sm', {
-        text: activeWp === 'custom' && !hasVideo ? 'Change Photo…' : 'Photo…',
+        text: activeWp === 'custom' && !hasVideo ? 'Change photo…' : 'Photo…',
         onclick: async () => {
           const picked = await F.native.pickImage?.();
           if (picked) {
             await F.patchSettings({ home: { wallpaper: 'custom', wallpaperUrl: picked }, studio: { videoWallpaperUrl: '' } });
-            F.toast('Homescreen photo applied', { icon: 'check' });
+            F.toast('Homescreen photo updated', { icon: 'check' });
             render();
           }
         },
       });
       const pickVidBtn = F.h('button.btn.sm', {
-        text: hasVideo ? 'Change Video…' : 'Video…',
+        text: hasVideo ? 'Change video…' : 'Video…',
         onclick: async () => {
           const picked = await F.native.pickVideo?.();
           if (picked) {
@@ -385,17 +353,8 @@
         },
       });
 
-      const clkSeg = F.h('div.ob-seg.four', {},
-        [['thin', 'Thin'], ['medium', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']].map(([id, label]) =>
-          F.h(`button${(home.clockStyle || 'thin') === id ? '.sel' : ''}`, {
-            text: label,
-            onclick: async () => { await F.patchSettings({ home: { clockStyle: id } }); render(); },
-          }),
-        ),
-      );
-
       const dockSeg = F.h('div.ob-seg.two', {},
-        [['center', 'Bento Grid'], ['dock', 'Glass Dock']].map(([id, label]) =>
+        [['center', 'Centered'], ['dock', 'Floating dock']].map(([id, label]) =>
           F.h(`button${(home.layout || 'center') === id ? '.sel' : ''}`, {
             text: label,
             onclick: async () => { await F.patchSettings({ home: { layout: id } }); render(); },
@@ -405,121 +364,84 @@
 
       body.append(
         F.h('div.ob-hdr', {},
-          F.h('span.ob-step-tag', { text: 'STEP 03 · LAYOUT & CANVAS' }),
-          F.h('h1.ob-title', { text: 'Shape your workspace' }),
-          F.h('p.ob-desc', { text: 'Put tabs where you like them and pick a real-time 60fps homescreen backdrop.' }),
+          F.h('h1.ob-title', { text: 'Tabs & backdrop' }),
+          F.h('p.ob-desc', { text: 'Put your tab bar where it feels natural and choose a homescreen background.' }),
         ),
         layoutCards,
         F.h('div.ob-field-col', {},
           F.h('div.ob-lbl-row', {},
-            F.h('span.ob-lbl', { text: 'Animated 60fps Backdrops' }),
+            F.h('span.ob-lbl', { text: 'Background' }),
             F.h('div.ob-btn-pair', {}, pickImgBtn, pickVidBtn),
           ),
           wpGrid,
         ),
-        F.h('div.ob-field-row', {}, F.h('span.ob-lbl', { text: 'Homescreen Style' }), dockSeg),
-        F.h('div.ob-field-row', {}, F.h('span.ob-lbl', { text: 'Clock Typography' }), clkSeg),
+        F.h('div.ob-field-row', {}, F.h('span.ob-lbl', { text: 'Homescreen style' }), dockSeg),
       );
-    } else if (step === 3) {
-      // Step 4 — Privacy, Ad Blocker & Core Settings
+    } else {
+      // Step 4 — Privacy & Everyday Defaults
       const priv = s.privacy || {};
       const tabs = s.tabs || {};
       const adblockOn = priv.adblock !== false;
+      const curEng = (s.searchEngine && s.searchEngine !== 'flux') ? s.searchEngine : 'google';
+      const curAi = s.ai?.sidebarService || 'chatgpt';
 
-      const adblockCard = F.h(`div.ob-adblock-card${adblockOn ? '.on' : ''}`, {},
-        F.h('div.ob-adblock-info', {},
-          F.h('span.ob-adblock-ic', { html: F.icon('shield') }),
-          F.h('div', {},
-            F.h('strong', { text: adblockOn ? 'Fray Shield Ad Blocker is Active' : 'Fray Shield Ad Blocker is Off' }),
-            F.h('small', { text: adblockOn ? 'Blocking network ads, YouTube ads, and trackers automatically.' : 'Websites can load ads and trackers normally.' }),
-          ),
+      const adblockRow = F.h('div.ob-sw-row.ob-adblock-inline', {},
+        F.h('div.ob-sw-copy', {},
+          F.h('strong', { text: 'Fray Shield Ad Blocker' }),
+          F.h('small', { text: adblockOn ? 'Blocking ads and trackers across sites' : 'Currently turned off' }),
         ),
         F.h(`button.btn.sm${adblockOn ? '' : '.primary'}`, {
-          text: adblockOn ? 'Turn Off Ad Block' : 'Turn On Ad Block',
+          text: adblockOn ? 'Turn Off' : 'Turn On',
           onclick: async () => {
             await F.patchSettings({ privacy: { adblock: !adblockOn } });
-            F.toast(!adblockOn ? 'Fray Shield turned on' : 'Fray Shield turned off', { icon: 'shield' });
+            F.toast(!adblockOn ? 'Ad Blocker turned on' : 'Ad Blocker turned off', { icon: 'shield' });
             render();
           },
         }),
       );
 
       const settingsList = F.h('div.ob-sw-group', {},
-        toggleRow('Block cookie consent banners', 'Automatically hides intrusive GDPR and cookie popups.', priv.cookieBanners !== false, async (v) => {
+        adblockRow,
+        toggleRow('Hide cookie popups', 'Automatically dismisses cookie consent banners.', priv.cookieBanners !== false, async (v) => {
           await F.patchSettings({ privacy: { cookieBanners: v } }); render();
         }),
-        toggleRow('Fingerprint Shield & GPC', 'Protects hardware identity and sends Global Privacy Control.', priv.fingerprintShield !== false, async (v) => {
-          await F.patchSettings({ privacy: { fingerprintShield: v, gpc: v } }); render();
-        }),
-        toggleRow('Restore workspaces on startup', 'Reopen your tabs right where you left off when Fray launches.', tabs.restoreSession !== false, async (v) => {
+        toggleRow('Restore tabs on launch', 'Pick up right where you left off.', tabs.restoreSession !== false, async (v) => {
           await F.patchSettings({ tabs: { restoreSession: v } }); render();
         }),
-        toggleRow('Auto Picture-in-Picture', 'Keep playing videos floating when you switch to another tab.', tabs.autoPip !== false, async (v) => {
+        toggleRow('Auto Picture-in-Picture', 'Keep playing videos floating when switching tabs.', tabs.autoPip !== false, async (v) => {
           await F.patchSettings({ tabs: { autoPip: v } }); render();
         }),
-        toggleRow('Show Bookmarks Bar', 'Display the frosted pill bookmarks strip below the address bar.', !!s.bookmarksBar, async (v) => {
+        toggleRow('Show Bookmarks Bar', 'Keep pinned bookmarks visible below the address bar.', !!s.bookmarksBar, async (v) => {
           await F.patchSettings({ bookmarksBar: v }); render();
         }),
-        toggleRow('Compact Auto-Hide Sidebar', 'Hide the sidebar until your cursor touches the window edge.', !!s.compact, async (v) => {
-          await F.patchSettings({ compact: v }); render();
-        }),
       );
 
-      body.append(
-        F.h('div.ob-hdr', {},
-          F.h('span.ob-step-tag', { text: 'STEP 04 · PRIVACY & CONTROLS' }),
-          F.h('h1.ob-title', { text: 'Private by default' }),
-          F.h('p.ob-desc', { text: 'Zero telemetry, built-in ad blocking, and full control over how Fray behaves.' }),
-        ),
-        adblockCard,
-        settingsList,
-      );
-    } else {
-      // Step 5 — Search, Sidebar AI & Import
-      const curEng = (s.searchEngine && s.searchEngine !== 'flux') ? s.searchEngine : 'google';
-      const curAi = s.ai?.sidebarService || 'chatgpt';
-
-      body.append(
-        F.h('div.ob-hdr', {},
-          F.h('span.ob-step-tag', { text: 'STEP 05 · FINAL TOUCHES' }),
-          F.h('h1.ob-title', { text: 'You’re ready to browse' }),
-          F.h('p.ob-desc', { text: 'Choose your default search engine, sidebar AI, or bring bookmarks over from another browser.' }),
-        ),
-        F.h('div.ob-field-col', {},
-          F.h('span.ob-lbl', { text: 'Default Search Engine (auto-matches your Light/Dark mode)' }),
-          F.h('div.ob-opt-grid', {},
-            [['google', 'Google'], ['duckduckgo', 'DuckDuckGo'], ['brave', 'Brave Search'], ['startpage', 'Startpage']].map(([id, label]) =>
-              F.h(`button.ob-opt${curEng === id ? '.sel' : ''}`, {
-                html: `<span>${label}</span>${curEng === id ? F.icon('check') : ''}`,
-                onclick: async () => { await F.patchSettings({ searchEngine: id }); render(); },
-              }),
-            ),
-          ),
-        ),
-        F.h('div.ob-field-col', {},
-          F.h('span.ob-lbl', { text: 'Sidebar AI Companion (⌘E)' }),
-          F.h('div.ob-opt-grid', {},
-            [['chatgpt', 'ChatGPT'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['perplexity', 'Perplexity']].map(([id, label]) =>
-              F.h(`button.ob-opt${curAi === id ? '.sel' : ''}`, {
-                html: `<span>${label}</span>${curAi === id ? F.icon('check') : ''}`,
-                onclick: async () => { await F.patchSettings({ ai: { sidebarService: id } }); render(); },
-              }),
-            ),
-          ),
-        ),
-        F.h('div.ob-import-row', {},
-          F.h('div', {},
-            F.h('strong', { text: 'Switching from Chrome, Safari, or Arc?' }),
-            F.h('small', { text: 'Import your bookmarks into Fray in one click.' }),
-          ),
-          F.h('button.btn.sm', {
-            text: 'Import Bookmarks…',
-            onclick: async () => {
-              const r = await F.native.importBookmarks();
-              F.toast(r?.count ? `Imported ${r.count} bookmarks` : 'No bookmarks imported', { icon: 'bookmark' });
-            },
+      const searchSeg = F.h('div.ob-seg.four', {},
+        [['google', 'Google'], ['duckduckgo', 'DDG'], ['brave', 'Brave'], ['startpage', 'Startpage']].map(([id, label]) =>
+          F.h(`button${curEng === id ? '.sel' : ''}`, {
+            text: label,
+            onclick: async () => { await F.patchSettings({ searchEngine: id }); render(); },
           }),
         ),
+      );
+
+      const aiSeg = F.h('div.ob-seg.four', {},
+        [['chatgpt', 'ChatGPT'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['perplexity', 'Perplexity']].map(([id, label]) =>
+          F.h(`button${curAi === id ? '.sel' : ''}`, {
+            text: label,
+            onclick: async () => { await F.patchSettings({ ai: { sidebarService: id } }); render(); },
+          }),
+        ),
+      );
+
+      body.append(
+        F.h('div.ob-hdr', {},
+          F.h('h1.ob-title', { text: 'Privacy & defaults' }),
+          F.h('p.ob-desc', { text: 'Everything stays local on your Mac. You can change these anytime in Settings.' }),
+        ),
+        settingsList,
+        F.h('div.ob-field-row', {}, F.h('span.ob-lbl', { text: 'Search' }), searchSeg),
+        F.h('div.ob-field-row', {}, F.h('span.ob-lbl', { text: 'Sidebar AI (⌘E)' }), aiSeg),
       );
     }
     return body;
@@ -527,51 +449,35 @@
 
   function render() {
     const s = F.settings || {};
-    const railSlot = wrap.querySelector('.ob-rail-slot');
+    const topSlot = wrap.querySelector('.ob-top-slot');
     const bodySlot = wrap.querySelector('.ob-body-slot');
     const footSlot = wrap.querySelector('.ob-foot-slot');
-    if (!railSlot || !bodySlot || !footSlot) return;
+    if (!topSlot || !bodySlot || !footSlot) return;
 
-    railSlot.innerHTML = '';
-    const brand = F.h('div.ob-brand', {},
-      F.h('span.ob-mark', { html: F.LOGO }),
-      F.h('div', {},
-        F.h('span.ob-brand-name', { text: 'Fray' }),
-        F.h('small.ob-brand-sub', { text: 'Setup Assistant' }),
-      ),
-    );
-    const navList = F.h('nav.ob-rail-nav', {},
-      STEPS.map((st, i) => {
-        const isDone = i < step;
-        const isOn = i === step && !showAuth;
-        return F.h(`button.ob-rail-item${isOn ? '.on' : ''}${isDone ? '.done' : ''}`, {
+    topSlot.innerHTML = '';
+    topSlot.append(
+      F.h('span.ob-top-spacer'),
+      F.h('div.ob-dots', {},
+        Array.from({ length: TOTAL_STEPS }, (_, i) => F.h(`button.ob-dot${i === step && !showAuth ? '.on' : ''}${i < step ? '.done' : ''}`, {
           onclick: () => go(i),
-        },
-          F.h('span.ob-rail-num', { html: isDone ? F.icon('check') : `0${i + 1}` }),
-          F.h('span.ob-rail-label', { text: st.label }),
-        );
-      }),
-    );
-    const railFoot = F.h('div.ob-rail-foot', {},
+        })),
+      ),
       F.h('button.ob-skip-btn', {
-        text: step === STEPS.length - 1 ? 'Close Setup' : 'Skip Setup',
+        text: step === TOTAL_STEPS - 1 ? 'Done' : 'Skip',
         onclick: finish,
       }),
     );
-    railSlot.append(brand, navList, railFoot);
 
     bodySlot.innerHTML = '';
     bodySlot.append(buildBody(s));
     bodySlot.scrollTop = 0;
 
     footSlot.innerHTML = '';
-    if (!showAuth) {
+    if (!showAuth && step > 0) {
       footSlot.append(
-        step > 0
-          ? F.h('button.btn', { text: 'Back', onclick: () => go(step - 1) })
-          : F.h('span.ob-foot-hint', { text: 'Press ⇧⌥K anytime to reopen setup' }),
-        step < STEPS.length - 1
-          ? F.h('button.btn.primary.ob-cta', { text: step === 0 ? 'Get Started' : 'Continue', onclick: () => go(step + 1) })
+        F.h('button.btn', { text: 'Back', onclick: () => go(step - 1) }),
+        step < TOTAL_STEPS - 1
+          ? F.h('button.btn.primary.ob-cta', { text: 'Continue', onclick: () => go(step + 1) })
           : F.h('button.btn.primary.ob-cta', { text: 'Start Browsing', onclick: finish }),
       );
     }
@@ -580,11 +486,9 @@
   function mountShell() {
     wrap.innerHTML = '';
     const sheet = F.h('div.ob-sheet', {},
-      F.h('aside.ob-rail-slot'),
-      F.h('div.ob-main-col', {},
-        F.h('div.ob-body-slot'),
-        F.h('div.ob-foot-slot'),
-      ),
+      F.h('div.ob-top-slot'),
+      F.h('div.ob-body-slot'),
+      F.h('div.ob-foot-slot'),
     );
     wrap.append(sheet);
     render();

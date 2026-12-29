@@ -47,14 +47,23 @@ function isVisionModel(name) {
   return VISION_HINTS.some((k) => s.includes(k));
 }
 
+const UTILITY_TOOLS = [
+  { type: 'function', function: { name: 'calculate', description: 'Evaluate exact math, percentages, statistics, date arithmetic, or unit conversions in JavaScript (returns exact computed value so you never guess math).', parameters: { type: 'object', properties: { expression: { type: 'string', description: 'Pure JS math expression, e.g. "(142.50 * 1.18) / 3" or "Math.pow(1.07, 10) * 1000"' } }, required: ['expression'] } } },
+  { type: 'function', function: { name: 'list_tabs', description: 'List all web tabs the user currently has open in Fray (index, title, URL, active flag).', parameters: { type: 'object', properties: {} } } },
+  { type: 'function', function: { name: 'read_tab', description: 'Read the full text content of one of the user\'s open Fray browser tabs (omit index to read the currently active tab).', parameters: { type: 'object', properties: { index: { type: 'integer', description: 'Optional tab index from list_tabs (defaults to active tab)' } } } } },
+  { type: 'function', function: { name: 'open_in_main_tab', description: 'Open a helpful URL in a new background tab in the user\'s main Fray browser.', parameters: { type: 'object', properties: { url: { type: 'string', description: 'Full https:// URL to open' } }, required: ['url'] } } },
+  { type: 'function', function: { name: 'remember', description: 'Save an important long-term user fact, preference, name, goal, or constraint to Fray Brain memory so you remember it in future chats.', parameters: { type: 'object', properties: { fact: { type: 'string', description: 'Concise, clear fact to remember' } }, required: ['fact'] } } },
+];
+
 const SEARCH_TOOLS = [
-  { type: 'function', function: { name: 'parallel_search', description: 'Run 2 to 4 web searches simultaneously to get live prices, news, or facts fast.', parameters: { type: 'object', properties: { queries: { type: 'array', items: { type: 'string' }, description: '2 to 4 concise search queries to run in parallel' } }, required: ['queries'] } } },
-  { type: 'function', function: { name: 'parallel_fetch', description: 'Fetch clean text/prices from 1 to 4 URLs in parallel when search snippets are not detailed enough.', parameters: { type: 'object', properties: { urls: { type: 'array', items: { type: 'string' }, description: '1 to 4 https:// URLs to read' } }, required: ['urls'] } } },
+  { type: 'function', function: { name: 'parallel_search', description: 'Run 2 to 4 focused web searches simultaneously to gather live prices, current news, benchmarks, or verified facts fast.', parameters: { type: 'object', properties: { queries: { type: 'array', items: { type: 'string' }, description: '2 to 4 concise, varied search queries to run in parallel' } }, required: ['queries'] } } },
+  { type: 'function', function: { name: 'parallel_fetch', description: 'Fetch full clean text, tables, specs, and live product prices from 1 to 4 URLs in parallel when search snippets are not detailed enough.', parameters: { type: 'object', properties: { urls: { type: 'array', items: { type: 'string' }, description: '1 to 4 https:// URLs to read in depth' } }, required: ['urls'] } } },
+  ...UTILITY_TOOLS,
 ];
 
 const BROWSER_TOOLS = [
   ...SEARCH_TOOLS,
-  { type: 'function', function: { name: 'navigate', description: 'Open an interactive website in Wali Browser (Outlook, Gmail, Google Calendar, Canvas, forms). Never call navigate twice to the same URL.', parameters: { type: 'object', properties: { url: { type: 'string', description: 'Full https:// URL to open' } }, required: ['url'] } } },
+  { type: 'function', function: { name: 'navigate', description: 'Open an interactive website in Wali Browser (Outlook, Gmail, Google Calendar, Canvas, flights, forms). Never call navigate twice to the same URL.', parameters: { type: 'object', properties: { url: { type: 'string', description: 'Full https:// URL to open' } }, required: ['url'] } } },
   { type: 'function', function: { name: 'inspect', description: 'Inspect current page URL, visible text, and numbered interactive elements [id] in Wali Browser.', parameters: { type: 'object', properties: {} } } },
   { type: 'function', function: { name: 'click', description: 'Click an interactive element [id] from inspect.', parameters: { type: 'object', properties: { id: { type: 'integer' } }, required: ['id'] } } },
   { type: 'function', function: { name: 'type', description: 'Type text into an input, textarea, or rich-text editor [id].', parameters: { type: 'object', properties: { id: { type: 'integer' }, text: { type: 'string' }, clear: { type: 'boolean' }, submit: { type: 'boolean' } }, required: ['id', 'text'] } } },
@@ -62,12 +71,15 @@ const BROWSER_TOOLS = [
   { type: 'function', function: { name: 'select', description: 'Select an option in a <select> dropdown [id].', parameters: { type: 'object', properties: { id: { type: 'integer' }, value: { type: 'string' } }, required: ['id', 'value'] } } },
   { type: 'function', function: { name: 'scroll', description: 'Scroll Wali Browser up, down, top, or bottom.', parameters: { type: 'object', properties: { direction: { type: 'string', enum: ['down', 'up', 'top', 'bottom'] }, id: { type: 'integer' } }, required: ['direction'] } } },
   { type: 'function', function: { name: 'extract', description: 'Extract full clean text, links, or tables from the current page.', parameters: { type: 'object', properties: { mode: { type: 'string', enum: ['text', 'links', 'tables'] } } } } },
-  { type: 'function', function: { name: 'ask_user', description: 'Pop up Wali Browser for the user whenever sign-in, 2FA, private details, or CAPTCHA is needed.', parameters: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'] } } },
-  { type: 'function', function: { name: 'save_file', description: 'Save/download a file (.ics, .md, .csv, .txt) for the user.', parameters: { type: 'object', properties: { filename: { type: 'string' }, content: { type: 'string' } }, required: ['filename', 'content'] } } },
+  { type: 'function', function: { name: 'back', description: 'Go back to the previous page in Wali Browser.', parameters: { type: 'object', properties: {} } } },
+  { type: 'function', function: { name: 'wait', description: 'Wait 300–5000ms for a slow dynamic page or modal to finish loading, then re-inspect.', parameters: { type: 'object', properties: { ms: { type: 'integer' } } } } },
+  { type: 'function', function: { name: 'ask_user', description: 'Pop up Wali Browser for the user whenever sign-in, 2FA, private details, CAPTCHA, or final confirmation before checkout/submission is needed.', parameters: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'] } } },
+  { type: 'function', function: { name: 'save_file', description: 'Save/download a file (.ics, .md, .csv, .txt, .json) for the user.', parameters: { type: 'object', properties: { filename: { type: 'string' }, content: { type: 'string' } }, required: ['filename', 'content'] } } },
 ];
 
 function toolsForMode(toolMode) {
   if (toolMode === 'none') return null;
+  if (toolMode === 'utility') return UTILITY_TOOLS;
   if (toolMode === 'search') return SEARCH_TOOLS;
   return BROWSER_TOOLS;
 }
@@ -124,14 +136,22 @@ function createFluxAgentManager(dataDir, getSettings) {
   }
 
   function findOllamaBinary() {
-    const candidates = [
-      '/Applications/Ollama.app/Contents/Resources/ollama',
-      path.join(os.homedir(), 'Applications', 'Ollama.app', 'Contents', 'Resources', 'ollama'),
-      path.join(dir, 'Ollama.app', 'Contents', 'Resources', 'ollama'),
-      path.join(dir, 'ollama'),
-      '/opt/homebrew/bin/ollama',
-      '/usr/local/bin/ollama',
-    ];
+    const isWin = process.platform === 'win32';
+    const candidates = isWin
+      ? [
+          path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Programs', 'Ollama', 'ollama.exe'),
+          path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Ollama', 'ollama.exe'),
+          path.join(dir, 'ollama.exe'),
+        ]
+      : [
+          '/Applications/Ollama.app/Contents/Resources/ollama',
+          path.join(os.homedir(), 'Applications', 'Ollama.app', 'Contents', 'Resources', 'ollama'),
+          path.join(dir, 'Ollama.app', 'Contents', 'Resources', 'ollama'),
+          path.join(dir, 'ollama'),
+          '/opt/homebrew/bin/ollama',
+          '/usr/local/bin/ollama',
+          '/usr/bin/ollama',
+        ];
     for (const p of candidates) {
       try {
         if (fs.existsSync(p) && fs.statSync(p).isFile()) return p;
@@ -180,13 +200,33 @@ function createFluxAgentManager(dataDir, getSettings) {
 
   const DEFAULT_FREE_MODELS = [
     'google/gemma-4-31b-it:free',
+    'qwen/qwen3-235b-a22b:free',
+    'deepseek/deepseek-r1-0528:free',
+    'deepseek/deepseek-chat-v3-0324:free',
     'z-ai/glm-5.3:free',
+    'meta-llama/llama-3.3-70b-instruct:free',
     'google/gemma-4-26b-a4b-it:free',
+    'qwen/qwen3-30b-a3b:free',
     'scaledown/toolcall:free',
     'prime-intellect/intellect-4:free',
     'recursive/flint-v1.1:free',
     'openrouter/free',
   ];
+
+  function scoreFreeModel(m) {
+    const id = String(m?.id || '').toLowerCase();
+    let score = 0;
+    const defIdx = DEFAULT_FREE_MODELS.indexOf(m?.id);
+    if (defIdx >= 0) score += 200 - defIdx * 10;
+    if (/235b|405b|r1|v3|70b|72b|31b|32b|30b|27b|26b/.test(id)) score += 60;
+    else if (/14b|12b|8b|9b/.test(id)) score += 25;
+    else if (/1b|2b|3b|4b|mini|nano|micro/.test(id)) score -= 25;
+    if (/qwen3|deepseek|gemma-4|llama-3\.3|glm-5|mistral-large|kimi/.test(id)) score += 45;
+    if ((m?.context_length || 0) >= 64000) score += 20;
+    else if ((m?.context_length || 0) >= 32000) score += 10;
+    if (id.startsWith('nvidia/')) score -= 15;
+    return score;
+  }
 
   async function getLiveFreeOpenRouterModels() {
     const now = Date.now();
@@ -204,15 +244,10 @@ function createFluxAgentManager(dataDir, getSettings) {
             return m.id.endsWith(':free') && Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0;
           })
           .filter((m) => (m.supported_parameters || []).includes('tools') || m.id === 'openrouter/free')
+          .sort((a, b) => scoreFreeModel(b) - scoreFreeModel(a))
           .map((m) => m.id);
         if (live.length) {
-          // Prioritize reliable non-Nvidia free models first, then any remaining live free models
-          const ranked = [
-            ...DEFAULT_FREE_MODELS.filter((id) => live.includes(id)),
-            ...live.filter((id) => !DEFAULT_FREE_MODELS.includes(id) && !id.startsWith('nvidia/')),
-            ...live.filter((id) => id.startsWith('nvidia/')),
-          ];
-          freeModelsCache = { ts: now, list: [...new Set(ranked)] };
+          freeModelsCache = { ts: now, list: [...new Set(live)] };
           return freeModelsCache.list;
         }
       }
@@ -412,6 +447,7 @@ function createFluxAgentManager(dataDir, getSettings) {
         ollamaChild = spawn(bin, ['serve'], {
           detached: true,
           stdio: 'ignore',
+          windowsHide: true,
           env: { ...process.env, OLLAMA_ORIGINS: '*', OLLAMA_HOST: '127.0.0.1:11434' },
         });
         ollamaChild.unref();
@@ -428,23 +464,25 @@ function createFluxAgentManager(dataDir, getSettings) {
     return { ok: false, error: 'Engine started but is still warming up — try refreshing in a moment.' };
   }
 
-  // 1-click free local Ollama engine download & unpack into FluxData/flux-agent/Ollama.app (zero admin password needed!)
+  // 1-click free local Ollama engine installer (macOS & Windows!)
   async function installEngine(emitProgress) {
     if (installing) return { ok: false, error: 'Already installing local engine…' };
     const existing = findOllamaBinary();
     if (existing) return startEngine();
 
     installing = true;
-    const zipPath = path.join(dir, 'Ollama-darwin.zip');
+    const isWin = process.platform === 'win32';
+    const dlPath = path.join(dir, isWin ? 'OllamaSetup.exe' : 'Ollama-darwin.zip');
     try {
-      emitProgress?.({ phase: 'downloading', pct: 2, text: 'Downloading free open-source Ollama engine for macOS…' });
-      const res = await fetch('https://ollama.com/download/Ollama-darwin.zip', {
+      emitProgress?.({ phase: 'downloading', pct: 2, text: `Downloading free open-source Ollama engine for ${isWin ? 'Windows' : 'macOS'}…` });
+      const dlUrl = isWin ? 'https://ollama.com/download/OllamaSetup.exe' : 'https://ollama.com/download/Ollama-darwin.zip';
+      const res = await fetch(dlUrl, {
         redirect: 'follow',
         headers: { 'User-Agent': 'FrayBrowser/1.0' },
       });
       if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
       const total = Number(res.headers.get('content-length') || 0);
-      const ws = fs.createWriteStream(zipPath);
+      const ws = fs.createWriteStream(dlPath);
       const reader = res.body.getReader();
       let received = 0;
       let lastPct = -1;
@@ -463,18 +501,25 @@ function createFluxAgentManager(dataDir, getSettings) {
       }
       await new Promise((resolve, reject) => { ws.on('finish', resolve); ws.on('error', reject); ws.end(); });
 
-      emitProgress?.({ phase: 'extracting', pct: 95, text: 'Unpacking local AI engine…' });
-      await new Promise((resolve, reject) => {
-        execFile('ditto', ['-xk', zipPath, dir], (err) => (err ? reject(err) : resolve()));
-      });
-      try { fs.unlinkSync(zipPath); } catch { /* ignore */ }
+      if (isWin) {
+        emitProgress?.({ phase: 'extracting', pct: 95, text: 'Installing Ollama for Windows…' });
+        await new Promise((resolve, reject) => {
+          execFile(dlPath, ['/SILENT'], { windowsHide: true }, (err) => (err ? reject(err) : resolve()));
+        });
+      } else {
+        emitProgress?.({ phase: 'extracting', pct: 95, text: 'Unpacking local AI engine…' });
+        await new Promise((resolve, reject) => {
+          execFile('ditto', ['-xk', dlPath, dir], (err) => (err ? reject(err) : resolve()));
+        });
+      }
+      try { fs.unlinkSync(dlPath); } catch { /* ignore */ }
 
       emitProgress?.({ phase: 'starting', pct: 98, text: 'Starting local AI engine…' });
       const started = await startEngine();
       emitProgress?.({ phase: 'done', pct: 100, text: started.ok ? 'Local AI engine ready' : (started.error || 'Installed') });
       return started;
     } catch (err) {
-      try { fs.unlinkSync(zipPath); } catch { /* ignore */ }
+      try { fs.unlinkSync(dlPath); } catch { /* ignore */ }
       const msg = String(err.message || err);
       emitProgress?.({ phase: 'error', pct: 0, text: msg });
       return { ok: false, error: msg };
@@ -543,11 +588,13 @@ function createFluxAgentManager(dataDir, getSettings) {
     return names[0];
   }
 
-  // Stream a single LLM turn — OLLAMA-FIRST with cached status & smart mode-scoped tools!
-  async function runChatTurn(sender, { id, model, messages, images = [], toolMode = 'browser', pid = 'default' }) {
+  // Stream a single LLM turn — OLLAMA-FIRST with Deep Think, multi-tool calls & native Gemini/Anthropic tools!
+  async function runChatTurn(sender, { id, model, messages, images = [], toolMode = 'browser', deepThink = false, pid = 'default' }) {
     const ctrl = new AbortController();
     activeChats.set(id, ctrl);
-    const emitChunk = (text) => { if (!sender.isDestroyed()) sender.send('flux:chunk', { id, text }); };
+    const emitChunk = (text, reasoning = '') => {
+      if (!sender.isDestroyed()) sender.send('flux:chunk', { id, text, ...(reasoning ? { reasoning } : {}) });
+    };
     const activeTools = toolsForMode(toolMode);
 
     try {
@@ -570,7 +617,8 @@ function createFluxAgentManager(dataDir, getSettings) {
 
       if (useOllama) {
         let fullText = '';
-        let toolCall = null;
+        let fullReasoning = '';
+        let toolCalls = [];
         const labelPrefix = st.isCloud ? 'cloud-ollama' : st.engine === 'local-openai' ? 'local' : 'ollama';
 
         if (st.engine === 'local-openai') {
@@ -581,7 +629,8 @@ function createFluxAgentManager(dataDir, getSettings) {
             body: JSON.stringify({
               model: chosenOllama,
               stream: true,
-              temperature: 0.3,
+              temperature: deepThink ? 0.4 : 0.25,
+              max_tokens: deepThink ? 3600 : 2200,
               ...(activeTools ? { tools: activeTools, tool_choice: 'auto' } : {}),
               messages,
             }),
@@ -594,6 +643,8 @@ function createFluxAgentManager(dataDir, getSettings) {
             if (d === '[DONE]') break;
             try {
               const delta = JSON.parse(d).choices?.[0]?.delta;
+              const rDelta = delta?.reasoning_content || delta?.reasoning || '';
+              if (rDelta) { fullReasoning += rDelta; emitChunk('', rDelta); }
               if (delta?.content) { fullText += delta.content; emitChunk(delta.content); }
               if (Array.isArray(delta?.tool_calls)) {
                 for (const tc of delta.tool_calls) {
@@ -607,11 +658,11 @@ function createFluxAgentManager(dataDir, getSettings) {
             } catch { /* partial */ }
           }
           if (tcAccum.size) {
-            const first = [...tcAccum.values()][0];
-            if (first?.name) {
+            for (const entry of tcAccum.values()) {
+              if (!entry?.name) continue;
               let parsedArgs = {};
-              try { parsedArgs = first.args ? JSON.parse(first.args) : {}; } catch { parsedArgs = {}; }
-              toolCall = { tool: first.name, args: parsedArgs };
+              try { parsedArgs = entry.args ? JSON.parse(entry.args) : {}; } catch { parsedArgs = {}; }
+              toolCalls.push({ tool: entry.name, args: parsedArgs });
             }
           }
         } else {
@@ -621,8 +672,8 @@ function createFluxAgentManager(dataDir, getSettings) {
             }
             return m;
           });
-          const ctxSize = st.cpuOnly ? 4096 : 8192;
-          const predLim = st.cpuOnly ? 440 : 1024;
+          const ctxSize = st.cpuOnly ? 6144 : (deepThink ? 16384 : 12288);
+          const predLim = st.cpuOnly ? 720 : (deepThink ? 3200 : 2048);
           const callOllama = (withTools) => fetch(`${st.endpoint}/api/chat`, {
             method: 'POST',
             signal: ctrl.signal,
@@ -630,9 +681,9 @@ function createFluxAgentManager(dataDir, getSettings) {
             body: JSON.stringify({
               model: chosenOllama,
               stream: true,
-              think: false,
+              think: Boolean(deepThink && !st.cpuOnly),
               keep_alive: '45m',
-              options: { temperature: 0.3, num_ctx: ctxSize, num_predict: predLim },
+              options: { temperature: deepThink ? 0.4 : 0.25, num_ctx: ctxSize, num_predict: predLim },
               messages: payloadMsgs,
               ...(withTools && activeTools ? { tools: activeTools } : {}),
             }),
@@ -663,23 +714,27 @@ function createFluxAgentManager(dataDir, getSettings) {
             let j;
             try { j = JSON.parse(line); } catch { continue; }
             if (j.error) throw new Error(j.error);
+            const thinkDelta = j.message?.thinking || '';
+            if (thinkDelta) { fullReasoning += thinkDelta; emitChunk('', thinkDelta); }
             const delta = j.message?.content || '';
             if (delta) { fullText += delta; emitChunk(delta); }
-            if (!toolCall && Array.isArray(j.message?.tool_calls) && j.message.tool_calls.length) {
-              const fn = j.message.tool_calls[0]?.function;
-              if (fn?.name) {
+            if (Array.isArray(j.message?.tool_calls) && j.message.tool_calls.length) {
+              for (const tc of j.message.tool_calls) {
+                const fn = tc?.function;
+                if (!fn?.name) continue;
                 let parsedArgs = fn.arguments || {};
                 if (typeof parsedArgs === 'string') {
                   try { parsedArgs = JSON.parse(parsedArgs); } catch { parsedArgs = {}; }
                 }
-                toolCall = { tool: fn.name, args: parsedArgs };
+                toolCalls.push({ tool: fn.name, args: parsedArgs });
               }
             }
           }
         }
 
-        if (!sender.isDestroyed()) sender.send('flux:done', { id, model: `${labelPrefix}:${chosenOllama}`, text: fullText, toolCall });
-        return { ok: true, model: `${labelPrefix}:${chosenOllama}`, text: fullText, toolCall };
+        const toolCall = toolCalls[0] || null;
+        if (!sender.isDestroyed()) sender.send('flux:done', { id, model: `${labelPrefix}:${chosenOllama}`, text: fullText, reasoning: fullReasoning, toolCall, toolCalls });
+        return { ok: true, model: `${labelPrefix}:${chosenOllama}`, text: fullText, reasoning: fullReasoning, toolCall, toolCalls };
       }
 
       const cloud = getCloudAiConfig(pid);
@@ -690,6 +745,8 @@ function createFluxAgentManager(dataDir, getSettings) {
       }
 
       let fullText = '';
+      let fullReasoning = '';
+      let cloudToolCalls = [];
       const usedModel = `${cloud.provider}:${cloud.model}`;
 
       if (cloud.provider === 'gemini') {
@@ -703,6 +760,9 @@ function createFluxAgentManager(dataDir, getSettings) {
             }
             return { role: m.role === 'assistant' ? 'model' : 'user', parts };
           });
+        const geminiTools = activeTools
+          ? [{ functionDeclarations: activeTools.map((t) => ({ name: t.function.name, description: t.function.description, parameters: t.function.parameters })) }]
+          : null;
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cloud.model)}:generateContent?key=${encodeURIComponent(cloud.apiKey)}`;
         const res = await fetch(url, {
           method: 'POST',
@@ -711,13 +771,21 @@ function createFluxAgentManager(dataDir, getSettings) {
           body: JSON.stringify({
             ...(sysMsg ? { system_instruction: { parts: [{ text: sysMsg }] } } : {}),
             contents,
-            generationConfig: { temperature: 0.25 },
+            ...(geminiTools ? { tools: geminiTools } : {}),
+            generationConfig: { temperature: deepThink ? 0.35 : 0.25, maxOutputTokens: deepThink ? 4096 : 2600 },
           }),
         });
         if (!res.ok) throw new Error(`Gemini error ${res.status}: ${(await res.text()).slice(0, 220)}`);
         const j = await res.json();
-        fullText = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
-        if (fullText) emitChunk(fullText);
+        const parts = j.candidates?.[0]?.content?.parts || [];
+        for (const p of parts) {
+          if (p.thought && p.text) fullReasoning += p.text;
+          else if (p.text) fullText += p.text;
+          if (p.functionCall?.name) {
+            cloudToolCalls.push({ tool: p.functionCall.name, args: p.functionCall.args || {} });
+          }
+        }
+        if (fullText || fullReasoning) emitChunk(fullText, fullReasoning);
       } else if (cloud.provider === 'anthropic') {
         const sysMsg = messages.find((m) => m.role === 'system')?.content || '';
         const msgs = messages.filter((m) => m.role !== 'system').map((m, idx, arr) => {
@@ -732,6 +800,9 @@ function createFluxAgentManager(dataDir, getSettings) {
           }
           return { role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') };
         });
+        const anthTools = activeTools
+          ? activeTools.map((t) => ({ name: t.function.name, description: t.function.description, input_schema: t.function.parameters }))
+          : null;
         const res = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           signal: ctrl.signal,
@@ -740,12 +811,24 @@ function createFluxAgentManager(dataDir, getSettings) {
             'x-api-key': cloud.apiKey,
             'anthropic-version': '2023-06-01',
           },
-          body: JSON.stringify({ model: cloud.model, max_tokens: 2500, system: sysMsg, messages: msgs }),
+          body: JSON.stringify({
+            model: cloud.model,
+            max_tokens: deepThink ? 4096 : 2800,
+            system: sysMsg,
+            messages: msgs,
+            ...(anthTools ? { tools: anthTools } : {}),
+          }),
         });
         if (!res.ok) throw new Error(`Anthropic error ${res.status}: ${(await res.text()).slice(0, 220)}`);
         const j = await res.json();
-        fullText = (j.content || []).map((c) => c.text || '').join('');
-        if (fullText) emitChunk(fullText);
+        for (const c of (j.content || [])) {
+          if (c.type === 'thinking' && c.thinking) fullReasoning += c.thinking;
+          else if (c.type === 'text' && c.text) fullText += c.text;
+          else if (c.type === 'tool_use' && c.name) {
+            cloudToolCalls.push({ tool: c.name, args: c.input || {} });
+          }
+        }
+        if (fullText || fullReasoning) emitChunk(fullText, fullReasoning);
       } else {
         const buildMsgsForModel = (modelId) => {
           const allowVis = /vl|vision|gemma-4|gemini|gpt-4o|claude/i.test(modelId);
@@ -769,20 +852,21 @@ function createFluxAgentManager(dataDir, getSettings) {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${cloud.apiKey}`,
-            ...(cloud.provider === 'openrouter' ? { 'HTTP-Referer': 'https://fraybrowser.js.org', 'X-Title': 'Fray Wali Agent' } : {}),
+            ...(cloud.provider === 'openrouter' ? { 'HTTP-Referer': 'https://fraybrowser.github.io', 'X-Title': 'Fray Wali Agent' } : {}),
           },
           body: JSON.stringify({
             model: modelId,
             stream: true,
-            temperature: 0.25,
-            max_tokens: 1600,
+            temperature: deepThink ? 0.35 : 0.25,
+            max_tokens: deepThink ? 4096 : 2600,
             messages: buildMsgsForModel(modelId),
-            ...(withTools && activeTools ? { tools: activeTools, tool_choice: 'auto', parallel_tool_calls: false } : {}),
+            ...(withTools && activeTools ? { tools: activeTools, tool_choice: 'auto', parallel_tool_calls: true } : {}),
           }),
         });
 
         const tryReadStream = async (res) => {
           let txt = '';
+          let reasoning = '';
           const tcAccum = new Map();
           for await (const line of streamLines(res)) {
             if (!line.startsWith('data:')) continue;
@@ -792,6 +876,8 @@ function createFluxAgentManager(dataDir, getSettings) {
             try { parsed = JSON.parse(d); } catch { continue; }
             if (parsed.error) throw new Error(parsed.error.message || JSON.stringify(parsed.error));
             const delta = parsed.choices?.[0]?.delta;
+            const rDelta = delta?.reasoning_content || delta?.reasoning || '';
+            if (rDelta) { reasoning += rDelta; emitChunk('', rDelta); }
             if (delta?.content) { txt += delta.content; emitChunk(delta.content); }
             if (Array.isArray(delta?.tool_calls)) {
               for (const tc of delta.tool_calls) {
@@ -803,16 +889,16 @@ function createFluxAgentManager(dataDir, getSettings) {
               }
             }
           }
-          let toolCall = null;
+          const toolCalls = [];
           if (tcAccum.size) {
-            const first = [...tcAccum.values()][0];
-            if (first?.name) {
+            for (const entry of tcAccum.values()) {
+              if (!entry?.name) continue;
               let parsedArgs = {};
-              try { parsedArgs = first.args ? JSON.parse(first.args) : {}; } catch { parsedArgs = {}; }
-              toolCall = { tool: first.name, args: parsedArgs };
+              try { parsedArgs = entry.args ? JSON.parse(entry.args) : {}; } catch { parsedArgs = {}; }
+              toolCalls.push({ tool: entry.name, args: parsedArgs });
             }
           }
-          return { txt, toolCall };
+          return { txt, reasoning, toolCall: toolCalls[0] || null, toolCalls };
         };
 
         // Build candidate list: for OpenRouter, rotate seamlessly across live $0 free models on ANY 402/429/500/502/503/504!
@@ -850,7 +936,7 @@ function createFluxAgentManager(dataDir, getSettings) {
             throw new Error(lastErr);
           }
           try {
-            const { txt, toolCall } = await tryReadStream(res);
+            const { txt, reasoning, toolCall, toolCalls } = await tryReadStream(res);
             if (!txt && !toolCall) {
               freeModelCooldown.set(candModel, Date.now() + 3 * 60000);
               lastErr = `Empty response from ${candModel}`;
@@ -859,8 +945,8 @@ function createFluxAgentManager(dataDir, getSettings) {
             if (cloud.provider === 'openrouter' && (candModel.endsWith(':free') || candModel === 'openrouter/free')) {
               lastWorkingFreeModel = candModel;
             }
-            if (!sender.isDestroyed()) sender.send('flux:done', { id, model: `${cloud.provider}:${candModel}`, text: txt, toolCall });
-            return { ok: true, model: `${cloud.provider}:${candModel}`, text: txt, toolCall };
+            if (!sender.isDestroyed()) sender.send('flux:done', { id, model: `${cloud.provider}:${candModel}`, text: txt, reasoning, toolCall, toolCalls });
+            return { ok: true, model: `${cloud.provider}:${candModel}`, text: txt, reasoning, toolCall, toolCalls };
           } catch (streamErr) {
             lastErr = String(streamErr?.message || streamErr);
             if (cloud.provider === 'openrouter' && streamErr?.name !== 'AbortError') {
@@ -873,8 +959,9 @@ function createFluxAgentManager(dataDir, getSettings) {
         throw new Error(lastErr || 'All free models are temporarily busy — please retry in a moment.');
       }
 
-      if (!sender.isDestroyed()) sender.send('flux:done', { id, model: usedModel, text: fullText });
-      return { ok: true, model: usedModel, text: fullText };
+      const tc0 = cloudToolCalls[0] || null;
+      if (!sender.isDestroyed()) sender.send('flux:done', { id, model: usedModel, text: fullText, reasoning: fullReasoning, toolCall: tc0, toolCalls: cloudToolCalls });
+      return { ok: true, model: usedModel, text: fullText, reasoning: fullReasoning, toolCall: tc0, toolCalls: cloudToolCalls };
     } catch (err) {
       const msg = err?.name === 'AbortError' ? null : String(err?.message || err);
       if (!sender.isDestroyed()) sender.send('flux:done', { id, error: msg, aborted: err?.name === 'AbortError' });
@@ -1155,6 +1242,37 @@ function createFluxAgentManager(dataDir, getSettings) {
     }
   }
 
+  function extractJsonLdProducts(html) {
+    const found = [];
+    const re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+    let m;
+    while ((m = re.exec(String(html || ''))) !== null) {
+      try {
+        const data = JSON.parse(m[1].trim());
+        const stack = Array.isArray(data) ? [...data] : [data];
+        while (stack.length && found.length < 12) {
+          const node = stack.pop();
+          if (!node || typeof node !== 'object') continue;
+          if (Array.isArray(node['@graph'])) stack.push(...node['@graph']);
+          if (Array.isArray(node.itemListElement)) stack.push(...node.itemListElement);
+          const item = node.item && typeof node.item === 'object' ? node.item : node;
+          const offers = Array.isArray(item.offers) ? item.offers[0] : item.offers;
+          const price = offers?.price ?? offers?.lowPrice ?? item.price;
+          const name = item.name || item.title;
+          if (name && price !== undefined && price !== null && String(price).trim() !== '') {
+            const cur = offers?.priceCurrency === 'USD' || !offers?.priceCurrency ? '$' : `${offers.priceCurrency} `;
+            found.push(`- ${String(name).replace(/\s+/g, ' ').trim().slice(0, 110)} — ${cur}${price}${item.url ? ` (${item.url})` : ''}`);
+          }
+        }
+      } catch { /* ignore invalid JSON-LD */ }
+    }
+    return [...new Set(found)];
+  }
+
+  function isDynamicShopUrl(url) {
+    return /(amazon\.|bestbuy\.|walmart\.|target\.|newegg\.|microcenter\.|bhphotovideo\.|costco\.|ebay\.|dell\.|hp\.|lenovo\.|apple\.com\/shop|kayak\.|expedia\.|skyscanner\.|google\.com\/travel|slickdeals\.)/i.test(String(url || ''));
+  }
+
   async function searchOneSubagent(query, partition) {
     const q = String(query || '').trim();
     const t0 = Date.now();
@@ -1162,12 +1280,17 @@ function createFluxAgentManager(dataDir, getSettings) {
 
     const ddgJs = `(() => {
       const out = [];
-      const cards = [...document.querySelectorAll('article[data-testid="result"], .result, li[data-layout="organic"]')].slice(0, 5);
+      const instant = document.querySelector('[data-testid="about_module"], .module--about, [data-testid="zci-answer"], .c-base__sub');
+      const instantTxt = (instant?.innerText || '').replace(/\\s+/g, ' ').trim();
+      if (instantTxt.length > 24) {
+        out.push({ title: 'Instant Answer', url: location.href, snippet: instantTxt.slice(0, 360) });
+      }
+      const cards = [...document.querySelectorAll('article[data-testid="result"], .result, li[data-layout="organic"]')].slice(0, 7);
       for (const c of cards) {
         const a = c.querySelector('a[data-testid="result-title-a"], h2 a, a.result__a');
         const snip = c.querySelector('[data-result="snippet"], .result__snippet, [data-testid="result-snippet"]')?.innerText?.trim() || '';
         if (a && a.href && a.innerText.trim()) {
-          out.push({ title: a.innerText.replace(/\\s+/g, ' ').trim().slice(0, 95), url: a.href, snippet: snip.replace(/\\s+/g, ' ').slice(0, 170) });
+          out.push({ title: a.innerText.replace(/\\s+/g, ' ').trim().slice(0, 120), url: a.href, snippet: snip.replace(/\\s+/g, ' ').slice(0, 300) });
         }
       }
       return out;
@@ -1177,19 +1300,24 @@ function createFluxAgentManager(dataDir, getSettings) {
       `https://duckduckgo.com/?q=${encodeURIComponent(q)}&ia=web`,
       ddgJs,
       partition,
-      3600,
+      4000,
       (r) => Array.isArray(r) && r.length >= 3,
     );
     if (!Array.isArray(results) || results.length < 2) {
       const gJs = `(() => {
         const out = [];
-        for (const h3 of [...document.querySelectorAll('h3')].slice(0, 6)) {
+        const feat = document.querySelector('[data-attrid="wa:/description"], .IZ6rdc, .hgKElc, .kno-rdesc span');
+        const featTxt = (feat?.innerText || '').replace(/\\s+/g, ' ').trim();
+        if (featTxt.length > 20) {
+          out.push({ title: 'Featured Snippet', url: location.href, snippet: featTxt.slice(0, 360) });
+        }
+        for (const h3 of [...document.querySelectorAll('h3')].slice(0, 8)) {
           const a = h3.closest('a');
           if (!a || !a.href || !/^https?:/.test(a.href) || /google\\.com\\/search/.test(a.href)) continue;
           const wrap = a.closest('div.g, div[data-hveid], div.MjjYud') || h3.parentElement?.parentElement;
-          const snip = (wrap?.innerText || '').replace(h3.innerText, '').replace(/\\s+/g, ' ').trim().slice(0, 170);
-          out.push({ title: h3.innerText.trim().slice(0, 95), url: a.href, snippet: snip });
-          if (out.length >= 4) break;
+          const snip = (wrap?.innerText || '').replace(h3.innerText, '').replace(/\\s+/g, ' ').trim().slice(0, 300);
+          out.push({ title: h3.innerText.trim().slice(0, 120), url: a.href, snippet: snip });
+          if (out.length >= 6) break;
         }
         return out;
       })()`;
@@ -1197,12 +1325,12 @@ function createFluxAgentManager(dataDir, getSettings) {
         `https://www.google.com/search?q=${encodeURIComponent(q)}&hl=en`,
         gJs,
         partition,
-        3600,
+        4000,
         (r) => Array.isArray(r) && r.length >= 3,
       );
       if (Array.isArray(gRes) && gRes.length) results = gRes;
     }
-    return { query: q, ms: Date.now() - t0, results: Array.isArray(results) ? results.slice(0, 4) : [] };
+    return { query: q, ms: Date.now() - t0, results: Array.isArray(results) ? results.slice(0, 6) : [] };
   }
 
   async function parallelSearch(queries, partition, emitProgress) {
@@ -1221,6 +1349,17 @@ function createFluxAgentManager(dataDir, getSettings) {
       emitProgress?.({ batchId, kind: 'search', items: [...statuses] });
       return r;
     }));
+    // Deduplicate identical URLs across sub-agent batches so Wali gets maximum unique information
+    const seenUrls = new Set();
+    for (const batch of out) {
+      batch.results = (batch.results || []).filter((r) => {
+        const key = String(r.url || '').replace(/#.*$/, '').replace(/\/+$/, '').toLowerCase();
+        if (!key || r.title === 'Instant Answer' || r.title === 'Featured Snippet') return true;
+        if (seenUrls.has(key)) return false;
+        seenUrls.add(key);
+        return true;
+      });
+    }
     return out;
   }
 
@@ -1229,36 +1368,104 @@ function createFluxAgentManager(dataDir, getSettings) {
     if (!url) return { url: '', title: '', text: '', ms: 0 };
     if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
     const t0 = Date.now();
-    // 1) Blazing-fast pure HTTP fetch first (~250ms!)
+    const shopSite = isDynamicShopUrl(url);
+
+    // 1) Fast pure HTTP fetch first (~250ms) — with JSON-LD products, publish date & meta summary!
     try {
       const r = await fetch(url, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           'Accept-Language': 'en-US,en;q=0.9',
         },
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(4500),
       });
       if (r.ok) {
         const html = await r.text();
         const titleM = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
         const title = titleM ? stripHtmlToText(titleM[1]).slice(0, 120) : url;
-        const text = stripHtmlToText(html).slice(0, 2200);
-        if (text.length >= 260 && !/enable javascript|checking your browser|access denied|robot/i.test(text.slice(0, 300))) {
+        const pubM = html.match(/(?:article:published_time|datePublished)["']\s*(?:content=|:\s*)["']([^"']{6,32})/i);
+        const metaDescM = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{15,280})["']/i);
+        const headerMeta = [
+          pubM ? `Published: ${pubM[1].slice(0, 10)}` : '',
+          metaDescM ? `Summary: ${stripHtmlToText(metaDescM[1])}` : '',
+        ].filter(Boolean).join(' | ');
+        const ldItems = extractJsonLdProducts(html);
+        const rawText = stripHtmlToText(html);
+        const hasPrices = /\$\s?\d{2,4}(?:,\d{3})*(?:\.\d{2})?/.test(rawText);
+        const looksBlocked = /enable javascript|checking your browser|access denied|robot|captcha|just a moment/i.test(rawText.slice(0, 500));
+
+        if (ldItems.length >= 2) {
+          const text = `${headerMeta ? `${headerMeta}\n` : ''}Live products & prices:\n${ldItems.join('\n')}\n\n${rawText.slice(0, 2000)}`.slice(0, 4200);
+          return { url, title, text, ms: Date.now() - t0 };
+        }
+        // On dynamic shopping/deal sites, NEVER accept nav-only HTML with no prices — fall through to real Chromium!
+        if (!looksBlocked && rawText.length >= 300 && (!shopSite || hasPrices)) {
+          const text = `${headerMeta ? `${headerMeta}\n\n` : ''}${rawText}`.slice(0, 4200);
           return { url, title, text, ms: Date.now() - t0 };
         }
       }
-    } catch { /* fall back to headless worker */ }
+    } catch { /* fall back to headless Chromium worker */ }
 
-    // 2) Hidden image-free Chromium worker fallback for JS-rendered pages
+    // 2) Hidden Chromium worker for JS-rendered pages (extracts products, tables, dates & main article!)
     const pageJs = `(() => {
-      const c = document.body ? document.body.cloneNode(true) : null;
-      if (c) c.querySelectorAll('script,style,noscript,svg,iframe,nav,footer').forEach((n) => n.remove());
+      const items = [];
+      const seen = new Set();
+      const priceRe = /\\$\\s?\\d{1,4}(?:,\\d{3})*(?:\\.\\d{2})?/;
+      const candidates = [...document.querySelectorAll(
+        '[data-component-type="s-search-result"], .sku-item, [data-item-id], [data-testid*="product"], [class*="product-card"], [class*="sku-block"], article, li'
+      )].slice(0, 90);
+      for (const card of candidates) {
+        const txt = (card.innerText || '').replace(/\\s+/g, ' ').trim();
+        if (txt.length < 18 || txt.length > 900) continue;
+        const pm = txt.match(priceRe);
+        if (!pm) continue;
+        const heading = card.querySelector('h2, h3, h4, a[title], [class*="title"], [class*="name"], [data-automation-id="product-title"]');
+        const a = heading?.closest?.('a') || heading?.querySelector?.('a') || card.querySelector('a[href]');
+        const name = (heading?.innerText || a?.innerText || txt).replace(/\\s+/g, ' ').trim().slice(0, 105);
+        if (name.length < 8) continue;
+        const key = (name.slice(0, 35) + pm[0]).toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const href = a && a.href && /^https?:/.test(a.href) ? a.href : '';
+        items.push('- ' + name + ' — ' + pm[0] + (href ? ' (' + href + ')' : ''));
+        if (items.length >= 14) break;
+      }
+
+      const tableRows = [...document.querySelectorAll('table tr')].slice(0, 20)
+        .map((tr) => [...tr.querySelectorAll('th,td')].map((td) => (td.innerText || '').replace(/\\s+/g, ' ').trim()).filter(Boolean).join(' | '))
+        .filter((r) => r.includes(' | '));
+
+      const pubDate = document.querySelector('time[datetime]')?.getAttribute('datetime')?.slice(0, 10) || '';
+      const root = document.querySelector('main, [role="main"], article') || document.body;
+      const c = root ? root.cloneNode(true) : null;
+      if (c) c.querySelectorAll('script,style,noscript,svg,iframe,nav,header,footer').forEach((n) => n.remove());
+      const bodyText = (c?.innerText || '').replace(/[ \\t]+/g, ' ').replace(/\\n{3,}/g, '\\n\\n').trim();
+      const priceHits = (bodyText.match(/\\$\\s?\\d{2,4}(?:,\\d{3})*(?:\\.\\d{2})?/g) || []).length;
+      const parts = [];
+      if (pubDate) parts.push('Date: ' + pubDate);
+      if (items.length) parts.push('Live items & prices found on page:\\n' + items.join('\\n'));
+      if (tableRows.length) parts.push('Key table data:\\n' + tableRows.join('\\n'));
+      parts.push(bodyText.slice(0, items.length ? 1800 : 3800));
       return {
         title: (document.title || '').slice(0, 120),
-        text: (c?.innerText || '').replace(/[ \\t]+/g, ' ').replace(/\\n{3,}/g, '\\n\\n').trim().slice(0, 2200),
+        itemCount: items.length,
+        priceHits,
+        text: parts.join('\\n\\n').slice(0, 4200),
       };
     })()`;
-    const res = await runHiddenWorker(url, pageJs, partition, 6500);
+
+    const res = await runHiddenWorker(
+      url,
+      pageJs,
+      partition,
+      7200,
+      (r) => {
+        if (!r || !r.text) return false;
+        if (shopSite) return r.itemCount >= 3 || r.priceHits >= 3;
+        return r.text.length >= 420;
+      },
+    );
     return { url, title: res?.title || url, text: res?.text || '(Could not read page)', ms: Date.now() - t0 };
   }
 

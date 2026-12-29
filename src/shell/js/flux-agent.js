@@ -142,6 +142,8 @@ proc.wait()`;
       cloud: { available: false, provider: '', model: '', vision: false },
     },
     includeUserTabs: true,
+    smartMode: 'auto', // 'auto' | 'think' | 'research'
+    modeBarEl: null,
     listening: false,
     listenState: 'idle', // 'idle' | 'starting' | 'permission' | 'ready' | 'hearing'
     voicePrefix: '',
@@ -188,19 +190,23 @@ proc.wait()`;
 
   // Pending streamed LLM chat promises
   const pendingChats = new Map();
-  F.native.onFluxChunk?.(({ id, text }) => {
+  F.native.onFluxChunk?.(({ id, text, reasoning }) => {
     const p = pendingChats.get(id);
     if (!p) return;
-    p.text += text;
-    p.onChunk?.(p.text);
+    if (reasoning) p.reasoning += reasoning;
+    if (text) p.text += text;
+    p.onChunk?.(p.text, p.reasoning);
   });
-  F.native.onFluxDone?.(({ id, model, text, toolCall, error, aborted }) => {
+  F.native.onFluxDone?.(({ id, model, text, reasoning, toolCall, toolCalls, error, aborted }) => {
     const p = pendingChats.get(id);
     if (!p) return;
     pendingChats.delete(id);
     if (aborted) p.reject(Object.assign(new Error('Stopped'), { aborted: true }));
     else if (error) p.reject(new Error(error));
-    else p.resolve({ text: text ?? p.text, model, toolCall: toolCall || null });
+    else {
+      const calls = Array.isArray(toolCalls) && toolCalls.length ? toolCalls : (toolCall ? [toolCall] : []);
+      p.resolve({ text: text ?? p.text, reasoning: reasoning || p.reasoning || '', model, toolCall: calls[0] || null, toolCalls: calls });
+    }
   });
   F.native.onFluxState?.((next) => {
     if (next) {
@@ -800,13 +806,11 @@ proc.wait()`;
         };
 
         const seen = new Set();
-        const elements = [];
-        let id = 1;
+        const scored = [];
+        let domIdx = 0;
         for (const el of allNodes) {
-          if (id > 28) break;
           if (seen.has(el) || !isVis(el)) continue;
           seen.add(el);
-
           const tag = el.tagName.toLowerCase();
           const role = el.getAttribute('role') || '';
           const type = el.getAttribute('type') || '';
@@ -831,6 +835,29 @@ proc.wait()`;
 
           if (!rawLabel && !isInput) continue;
 
+          // Prioritize modal/dialog controls, form inputs, and <main> buttons over repetitive header/nav links
+          let prio = 0;
+          if (el.closest('[role="dialog"], [aria-modal="true"], dialog')) prio += 55;
+          if (isInput) prio += 38;
+          if (el.closest('main, [role="main"], form')) prio += 22;
+          if (tag === 'button' || role === 'button' || type === 'submit') prio += 16;
+          if (el.closest('nav, footer')) prio -= 12;
+          const r = el.getBoundingClientRect();
+          if (r.top >= 0 && r.top <= window.innerHeight) prio += 10;
+
+          scored.push({ el, tag, role, type, isInput, rawLabel, prio, domIdx: domIdx++ });
+        }
+
+        // Keep top 55 highest-priority interactive elements, restored to natural top-to-bottom DOM order
+        const picked = scored
+          .sort((a, b) => (b.prio - a.prio) || (a.domIdx - b.domIdx))
+          .slice(0, 55)
+          .sort((a, b) => a.domIdx - b.domIdx);
+
+        const elements = [];
+        let id = 1;
+        for (const item of picked) {
+          const { el, tag, role, type, rawLabel } = item;
           el.setAttribute('data-wali-id', String(id));
           let desc = '[' + id + '] ' + tag;
           if (type && tag === 'input') desc += '(' + type + ')';
@@ -942,8 +969,44 @@ proc.wait()`;
     };
   `;
 
+  // Safe exact math / unit evaluator for Wali's calculate tool (zero arbitrary global/DOM access)
+  function safeCalculate(rawExpr) {
+    const expr = String(rawExpr || '').trim();
+    if (!expr || expr.length > 320) return 'Error: expression is empty or too long.';
+    // Block any window/document/global/constructor/import/eval escape attempts
+    if (/\b(window|document|globalThis|self|fetch|Function|eval|require|process|localStorage|sessionStorage|cookie|constructor|prototype|__proto__|import|alert|prompt|confirm)\b/i.test(expr)) {
+      return 'Error: unsafe identifier in math expression.';
+    }
+    if (/[;{}]/.test(expr)) return 'Error: pass a single pure math expression without statements.';
+    try {
+      const fn = new Function(
+        'Math', 'Number', 'Date', 'abs', 'sqrt', 'pow', 'round', 'floor', 'ceil', 'min', 'max', 'log', 'log10', 'sin', 'cos', 'tan', 'PI', 'E',
+        `"use strict"; return (${expr});`,
+      );
+      const val = fn(
+        Math, Number, Date, Math.abs, Math.sqrt, Math.pow, Math.round, Math.floor, Math.ceil,
+        Math.min, Math.max, Math.log, Math.log10, Math.sin, Math.cos, Math.tan, Math.PI, Math.E,
+      );
+      if (typeof val === 'number') {
+        if (!Number.isFinite(val)) return `Result: ${val}`;
+        const nice = Number.isInteger(val) ? String(val) : Number(val.toPrecision(12)).toString();
+        return `${expr} = ${nice}`;
+      }
+      return `${expr} = ${JSON.stringify(val)}`;
+    } catch (err) {
+      return `Math error: ${err.message || err}`;
+    }
+  }
+
   async function executeTool(tool, args = {}) {
     const wv = ensureAgentWebview();
+
+    if (tool === 'calculate') {
+      const expr = String(args.expression || args.expr || args.code || '').trim();
+      if (!expr) return { obs: 'Error: pass {"expression": "(142.5 * 1.18) / 3"}' };
+      setHud('Calculating…');
+      return { obs: safeCalculate(expr) };
+    }
 
     if (tool === 'parallel_search') {
       const queries = Array.isArray(args.queries) ? args.queries : (args.query ? [args.query] : []);
@@ -958,7 +1021,7 @@ proc.wait()`;
           lines.push(`- ${r.title} (${r.url})\n  ${r.snippet}`);
         }
       }
-      return { obs: lines.join('\n').slice(0, 3200) };
+      return { obs: lines.join('\n').slice(0, 5200) };
     }
 
     if (tool === 'parallel_fetch') {
@@ -967,7 +1030,7 @@ proc.wait()`;
       setHud(`Reading ${Math.min(4, urls.length)} pages in parallel…`);
       const pages = await F.native.fluxParallelFetch?.(urls) || [];
       const lines = pages.map((p) => `=== ${p.title} (${p.url}, ${p.ms}ms) ===\n${p.text}`);
-      return { obs: lines.join('\n\n').slice(0, 3600) };
+      return { obs: lines.join('\n\n').slice(0, 6200) };
     }
 
     if (tool === 'search') {
@@ -1262,7 +1325,7 @@ proc.wait()`;
 
   // ═══════════════════ 3. ROBUST TOOL PARSER & GENERAL-PURPOSE SYSTEM PROMPT ═══════════════════
   const KNOWN_TOOLS = new Set([
-    'parallel_search', 'parallel_fetch', 'navigate', 'search', 'inspect', 'click', 'type', 'press_key', 'select', 'scroll',
+    'calculate', 'parallel_search', 'parallel_fetch', 'navigate', 'search', 'inspect', 'click', 'type', 'press_key', 'select', 'scroll',
     'extract', 'back', 'wait', 'list_tabs', 'read_tab', 'read_user_tab', 'open_in_main_tab',
     'open_in_user_browser', 'save_file', 'run_js', 'remember', 'ask_user', 'done',
   ]);
@@ -1391,6 +1454,7 @@ proc.wait()`;
 
   function toolIcon(tool) {
     return ({
+      calculate: 'sliders',
       parallel_search: 'layers',
       parallel_fetch: 'zap',
       search: 'search',
@@ -1417,6 +1481,7 @@ proc.wait()`;
   }
 
   function formatToolLabel(tool, args = {}) {
+    if (tool === 'calculate') return `Calculating ${String(args.expression || args.expr || '').slice(0, 40)}`;
     if (tool === 'parallel_search') {
       const n = Array.isArray(args.queries) ? Math.min(6, args.queries.length) : 1;
       return `Searching ${n} sources in parallel`;
@@ -1446,50 +1511,96 @@ proc.wait()`;
     return `Running ${tool}`;
   }
 
-  // Strict zero-latency intent router: NEVER trigger web search or browser tools on normal/easy questions!
-  function classifyToolMode(prompt) {
+  // Context-aware zero-latency intent router (understands follow-ups, open tabs, memory, exact math, live web & browser automation!)
+  function classifyToolMode(prompt, { forceReadUserTab = false } = {}) {
     const p = String(prompt || '').trim();
     const low = p.toLowerCase();
 
-    // 1) Explicit URLs or interactive logged-in web apps / actions -> browser tools
+    // 1) Explicit URLs or interactive logged-in web apps / browser actions -> full browser tools
     const hasUrl = /https?:\/\/|\b[a-z0-9-]+\.(com|org|net|edu|io|gov|ai|co)\b/i.test(low);
-    const browserAppRe = /\b(outlook|gmail|my inbox|my emails?|unread emails?|google calendar|book a meeting|schedule a meeting|google docs|google drive|sign in to|log ?in to|fill out the form|submit the form|go to [a-z0-9]+|open (?:the )?(?:site|website|page|youtube|outlook|gmail|calendar|reddit|github|amazon|netflix|spotify)|summarize (?:my )?(?:emails?|inbox|youtube))\b/i;
+    const browserAppRe = /\b(outlook|gmail|my inbox|my emails?|unread emails?|calendar|(?:book|schedule|create|set up)\s+(?:a\s+|an\s+)?(?:[\w-]+\s+){0,3}(?:meeting|event|call|appointment|flight|hotel|table|reservation)|checkout|add to cart|google docs|google drive|canvas|sign in(?: to)?|log ?in(?: to)?|fill out(?: the)? form|submit(?: the)? form|go to [a-z0-9]+|open (?:the )?(?:site|website|page|youtube|outlook|gmail|calendar|reddit|github|amazon|netflix|spotify)|summarize (?:my )?(?:emails?|inbox|youtube))\b/i;
     if (hasUrl || browserAppRe.test(low)) return 'browser';
 
-    // 2) Live prices, shopping deals, live weather/news/scores, or explicit "search/look up online" -> fast 2-tool search mode
-    const searchRe = /\b(cheapest|lowest price|best price|where (?:can i|to) (?:buy|get)|price of|deals? on|under \$\d+|compare prices|latest news|breaking news|news (?:about|today)|weather (?:in|for|today)|forecast for|stock price|crypto price|bitcoin price|live score|who won (?:the|last|today)|release date of|search (?:the web|online|google) for|look up .+ online|find .+ online)\b/i;
+    // 2) Follow-up browser commands when the previous turn was actively using Wali Browser
+    const lastAgent = [...st.turns].reverse().find((t) => t.role === 'agent');
+    const lastTools = (lastAgent?.steps || []).map((s) => s.tool);
+    const lastUsedBrowser = lastTools.some((t) => ['navigate', 'inspect', 'click', 'type', 'scroll', 'extract', 'select'].includes(t));
+    if (lastUsedBrowser && /\b(click|scroll|next page|go back|open (?:it|that|the first|the second|that link)|select|type|fill|submit|check (?:the )?(?:next|other|rest)|read more|continue)\b/i.test(low)) {
+      return 'browser';
+    }
+
+    // 3) Deep Research mode explicitly selected by the user -> always enable parallel search + fetch!
+    if (st.smartMode === 'research') return 'search';
+
+    // 4) Live prices, current events, recency, benchmarks, reviews, comparisons, weather, news, flights, explicit search -> search mode
+    const searchRe = /\b(cheapest|lowest price|best price|where (?:can i|to) (?:buy|get)|price of|how much (?:is|does|are)|deals? on|under \$\d+|compare prices|latest|current(?:ly)?|right now|today'?s|this week|this month|in 202[5-9]|breaking news|news (?:about|today)|weather (?:in|for|today)|forecast for|stock price|crypto price|bitcoin price|live score|who won (?:the|last|today)|who is the (?:current|new)|release date|when (?:does|did|is) .+ (?:come out|release)|flights? (?:to|from)|non-?stop flight|benchmarks?|reviews? of|specs? of|search (?:the web|online|google) for|look up|find .+ online|verify|fact[- ]?check)\b/i;
     if (searchRe.test(low)) return 'search';
 
-    // 3) Everything else (easy questions, facts, math, coding, writing, study, homework, chat) -> ZERO tools, instant direct answer!
+    // Follow-up search refinement when previous turn searched the web
+    const lastUsedSearch = lastTools.some((t) => ['parallel_search', 'parallel_fetch', 'search'].includes(t));
+    if (lastUsedSearch && p.length < 160 && /\b(what about|how about|compare|cheaper|better|more options|sources?|links?|amazon|walmart|best buy|reddit|specs|price|verify|check)\b/i.test(low)) {
+      return 'search';
+    }
+
+    // 5) Open-tab questions, long-term memory requests, or exact math/percentage calculations -> lightweight utility tools
+    const tabRefRe = /\b(this page|this tab|this site|this website|this article|this video|current page|current tab|my (?:open )?tabs?|all (?:my )?tabs?|other tabs?|what am i looking at|what'?s open)\b/i;
+    const memRe = /\b(remember (?:that|this|my)|don'?t forget|save (?:this|that) to memory|keep in mind that i)\b/i;
+    const mathRe = /\b(calculate|compute|how much is|compound interest|percent(?:age)? of|\d+%\s*(?:of|tip|off|tax|discount)|split \d+ ways|convert \d+|mortgage|monthly payment)\b|(?:\d[\d,.]*\s*[\*\/+\-\^]\s*\d[\d,.]*)/i;
+    if (forceReadUserTab || (st.includeUserTabs && tabRefRe.test(low)) || memRe.test(low) || mathRe.test(low)) {
+      return 'utility';
+    }
+
+    // 6) Pure chat / writing / coding / study -> direct answer (fast, zero tool overhead!)
     return 'none';
   }
 
-  function buildSystemPrompt(prompt = '', toolMode = 'none') {
+  function buildOpenTabsSummary() {
+    if (!st.includeUserTabs) return '';
+    const webTabs = (F.tabs || []).filter((t) => /^https?:/.test(t.url || ''));
+    if (!webTabs.length) return '';
+    const actId = F.activeTab()?.id;
+    const list = webTabs.slice(0, 10).map((t, i) => `  [${i}]${t.id === actId ? ' (ACTIVE)' : ''} ${String(t.title || 'Untitled').slice(0, 64)} — ${t.url}`).join('\n');
+    return `\nUser's currently open Fray tabs (you can inspect any of them with read_tab):\n${list}`;
+  }
+
+  function buildSystemPrompt(prompt = '', toolMode = 'none', { deepThink = false, researchMode = false, openTabsSummary = '' } = {}) {
     const nowStr = new Date().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
     const voiceStyle = st.voiceReply
-      ? ' Reply warmly and concisely like a helpful human talking out loud.'
-      : ' Be clear, accurate, direct, and concise. No emojis.';
+      ? ' Reply warmly, naturally, and concisely like a sharp human speaking out loud.'
+      : ' Be insightful, accurate, well-structured, and direct. Never pad with filler or disclaimers. Use Markdown tables when comparing 2+ options. No emojis.';
     const crossChat = buildCrossChatContext(prompt);
+    const thinkGuide = deepThink
+      ? '\nDeep Think Mode is ON: Break complex problems down step-by-step, verify edge cases, check math with calculate if available, and give a thorough, rock-solid answer.'
+      : '';
 
     if (toolMode === 'none') {
-      return `You are Wali, a sharp, helpful AI assistant. Today is ${nowStr}.${voiceStyle} Answer directly in clean Markdown.${crossChat}`;
+      return `You are Wali, an exceptionally sharp, pragmatic AI assistant built into Fray Browser. Today is ${nowStr}.${voiceStyle}${thinkGuide}${openTabsSummary}${crossChat}\nAnswer directly in clean Markdown.`;
+    }
+
+    if (toolMode === 'utility') {
+      return `You are Wali, an exceptionally sharp AI assistant inside Fray Browser with instant tools: calculate (exact math), list_tabs, read_tab (read user's open Fray tabs), open_in_main_tab, and remember (save important user preferences/facts to long-term Brain memory). Today is ${nowStr}.${voiceStyle}${thinkGuide}${openTabsSummary}${crossChat}\nUse calculate for any non-trivial arithmetic so numbers are 100% exact. Use read_tab whenever the user references their current page or open tabs. Use remember when the user asks you to remember a preference or fact.`;
     }
 
     if (toolMode === 'search') {
-      return `You are Wali, a fast AI assistant with parallel web search. Today is ${nowStr}.${voiceStyle}
-Only call parallel_search if you truly need live/current prices, deals, news, or facts. Call it ONCE with 2-3 focused queries, then immediately give a clear answer with Markdown links.${crossChat}`;
+      const researchGuide = researchMode
+        ? '\nDeep Research Mode is ON: Run 2+ rounds of parallel_search and parallel_fetch to cross-check primary sources, specs, dates, and concrete numbers. Synthesize a comprehensive, well-cited brief with a Markdown comparison table and clickable [Source](https://...) links.'
+        : '\nFor live prices, deals, news, benchmarks, or current facts: run parallel_search with 2-4 varied queries, then call parallel_fetch on the 2-3 most authoritative/promising URLs if snippets lack exact specs or prices. Use calculate if comparing totals, per-unit costs, or discounts.';
+      return `You are Wali, a fast research-grade AI assistant inside Fray Browser with parallel web search, deep page reading, tab reading, exact math, and long-term memory. Today is ${nowStr}.${voiceStyle}${thinkGuide}${researchGuide}\nAlways cite concrete models, exact verified figures, and clean Markdown links like [Title](https://...). Never invent prices, dates, or URLs.${openTabsSummary}${crossChat}`;
     }
 
-    return `You are Wali, an autonomous browser assistant with your own Wali Browser. Today is ${nowStr}.${voiceStyle}
-Use Wali Browser strictly for the requested website/app. Take the fewest steps possible, never navigate twice to the same URL, and call ask_user immediately if a sign-in screen appears. As soon as you have the answer, reply directly in Markdown.${crossChat}`;
+    return `You are Wali, an autonomous browser agent inside Fray Browser with your own built-in Wali Browser (tools: navigate, inspect, click, type, press_key, select, scroll, extract, back, wait, ask_user, save_file, parallel_search, parallel_fetch, calculate, list_tabs, read_tab, remember). Today is ${nowStr}.${voiceStyle}${thinkGuide}
+NEVER claim you lack access to calendar, email, or websites — you have Wali Browser right now.
+- Plan the shortest path to complete the user's goal directly (e.g., https://calendar.google.com for meetings, https://outlook.live.com or https://mail.google.com for emails, https://www.google.com/travel/flights for flights).
+- Never navigate twice to the same URL. If an element isn't visible, scroll or inspect before retrying.
+- ALWAYS call ask_user whenever a login/2FA/CAPTCHA appears, when private user details are missing, or BEFORE completing any purchase, payment, booking confirmation, or irreversible form submission.${openTabsSummary}${crossChat}`;
   }
 
-  function callLlm(messages, images = [], onChunk, toolMode = 'none') {
+  function callLlm(messages, images = [], onChunk, toolMode = 'none', deepThink = false) {
     return new Promise((resolve, reject) => {
       const id = `wali-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       st.activeChatId = id;
-      pendingChats.set(id, { text: '', onChunk, resolve, reject });
-      F.native.fluxChat({ id, messages, images, toolMode });
+      pendingChats.set(id, { text: '', reasoning: '', onChunk, resolve, reject });
+      F.native.fluxChat({ id, messages, images, toolMode, deepThink });
     });
   }
 
@@ -1498,8 +1609,8 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
     const total = messages.length;
     for (let i = 0; i < total; i++) {
       const m = messages[i];
-      if (i > 2 && i < total - 4 && m.role === 'user' && typeof m.content === 'string' && m.content.startsWith('Tool "') && m.content.length > 900) {
-        out.push({ role: 'user', content: `${m.content.slice(0, 420)}\n...[earlier observation compacted]` });
+      if (i > 2 && i < total - 4 && m.role === 'user' && typeof m.content === 'string' && m.content.startsWith('Tool "') && m.content.length > 1400) {
+        out.push({ role: 'user', content: `${m.content.slice(0, 680)}\n...[earlier observation compacted]` });
       } else {
         out.push(m);
       }
@@ -1566,13 +1677,15 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
       return;
     }
 
-    const toolMode = classifyToolMode(prompt);
+    const toolMode = classifyToolMode(prompt, { forceReadUserTab });
+    const deepThink = st.smartMode === 'think';
+    const researchMode = st.smartMode === 'research';
     if (toolMode === 'browser') ensureAgentWebview();
 
     const token = ++st.runToken;
     st.running = true;
     st.waitingForUser = null;
-    setHud('Thinking…');
+    setHud(deepThink ? 'Deep thinking…' : researchMode ? 'Planning research…' : 'Thinking…');
     updateComposerState();
 
     const userTurn = { id: F.uid(), role: 'user', prompt };
@@ -1580,8 +1693,10 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
       id: F.uid(),
       role: 'agent',
       steps: [],
+      reasoning: '',
       answer: '',
       model: '',
+      mode: st.smartMode,
       error: null,
       streaming: true,
     };
@@ -1589,29 +1704,61 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
     saveCurrentChat();
     renderStream(true);
 
+    // Always inject saved Fray Brain long-term memory across ALL modes (not just tool modes!)
     let brainCtx = '';
     try {
-      if (toolMode !== 'none' && F.data.brain?.autoInjectLocal !== false) {
-        const c = await F.native.brainBuildContext?.({ modelId: 'wali', query: prompt, maxItems: 4 });
+      if (F.data.brain?.autoInjectLocal !== false) {
+        const c = await F.native.brainBuildContext?.({ modelId: 'wali', query: prompt, maxItems: 6 });
         brainCtx = c?.text || '';
       }
     } catch { /* ignore */ }
 
-    const messages = [{ role: 'system', content: buildSystemPrompt(prompt, toolMode) + (brainCtx ? `\n\n${brainCtx}` : '') }];
-    const prior = st.turns.slice(-7, -2);
+    const openTabsSummary = buildOpenTabsSummary();
+    const messages = [{
+      role: 'system',
+      content: buildSystemPrompt(prompt, toolMode, { deepThink, researchMode, openTabsSummary }) + (brainCtx ? `\n\n${brainCtx}` : ''),
+    }];
+    // Richer conversation memory: up to 12 prior messages & 1600 chars per reply!
+    const prior = st.turns.slice(-14, -2);
     for (const t of prior) {
       if (t.role === 'user') messages.push({ role: 'user', content: t.prompt });
-      else if (t.role === 'agent' && t.answer) messages.push({ role: 'assistant', content: String(t.answer).slice(0, 700) });
+      else if (t.role === 'agent' && t.answer) messages.push({ role: 'assistant', content: String(t.answer).slice(0, 1600) });
     }
 
     let initialUserMsg = prompt;
+    // If user directly references "this page/tab/article/video" (or forceReadUserTab), pre-read the active non-Wali web tab automatically!
+    const asksActiveTab = forceReadUserTab || (st.includeUserTabs && /\b(this page|this tab|this site|this website|this article|this video|current page|current tab|summarize this|explain this page|what am i looking at)\b/i.test(prompt));
+    if (asksActiveTab) {
+      const candidateTab = (F.tabs || []).find((t) => t.id === F.activeTab()?.id && /^https?:/.test(t.url || ''))
+        || [...(F.tabs || [])].reverse().find((t) => /^https?:/.test(t.url || ''));
+      if (candidateTab) {
+        const readStep = { tool: 'read_tab', label: `Reading "${String(candidateTab.title || F.hostname(candidateTab.url)).slice(0, 42)}"`, detail: candidateTab.url, done: false };
+        agentTurn.steps.push(readStep);
+        renderStream(true);
+        try {
+          const tabTxt = await F.extractPageText?.(candidateTab);
+          if (tabTxt) {
+            initialUserMsg += `\n\n[Active Fray Tab Content — "${candidateTab.title}" (${candidateTab.url})]:\n${String(tabTxt).slice(0, 6500)}`;
+          }
+        } catch { /* ignore */ }
+        readStep.done = true;
+        renderStream();
+      }
+    }
+
     if (toolMode === 'browser' && st.wvUrl && st.wvUrl !== START_URL) {
       initialUserMsg += `\n[Wali Browser is currently at: ${st.wvUrl} ("${st.wvTitle || ''}")]`;
     }
     messages.push({ role: 'user', content: initialUserMsg });
 
-    // Tight, fast tool budgets — NEVER burn 22 steps in a loop!
-    const maxToolSteps = toolMode === 'none' ? 0 : toolMode === 'search' ? 2 : Math.min(10, st.agentState.maxSteps || 10);
+    // Adaptive tool budgets: fast when simple, deep when researching or automating
+    const maxToolSteps = toolMode === 'none'
+      ? 0
+      : toolMode === 'utility'
+        ? 3
+        : toolMode === 'search'
+          ? (researchMode ? 6 : 4)
+          : Math.min(12, st.agentState.maxSteps || 12);
     let nextImages = [];
     let lastActionSig = '';
     let repeatCount = 0;
@@ -1620,60 +1767,96 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
     try {
       for (let stepIdx = 0; stepIdx <= maxToolSteps; stepIdx++) {
         if (token !== st.runToken) break;
-        const mustAnswerNow = (toolMode === 'none') || (toolsUsed >= maxToolSteps) || (repeatCount >= 1);
+        const mustAnswerNow = (toolMode === 'none') || (toolsUsed >= maxToolSteps) || (repeatCount >= 2);
         const turnToolMode = mustAnswerNow ? 'none' : toolMode;
-        setHud(mustAnswerNow && toolsUsed > 0 ? 'Writing answer…' : stepIdx === 0 ? 'Thinking…' : `Step ${stepIdx + 1}…`);
+        setHud(
+          mustAnswerNow && toolsUsed > 0
+            ? 'Synthesizing answer…'
+            : stepIdx === 0
+              ? (deepThink ? 'Deep thinking…' : researchMode ? 'Researching…' : 'Thinking…')
+              : `Step ${stepIdx + 1}…`,
+        );
 
         if (mustAnswerNow && toolsUsed > 0) {
           messages.push({
             role: 'user',
-            content: 'You now have enough information. Write your final, clear, helpful answer directly for the user now — do NOT call any more tools.',
+            content: 'You now have enough verified information. Write your final, clear, well-structured answer directly in Markdown now — include concrete numbers/sources where relevant and do NOT call any more tools.',
           });
         }
 
-        const { text, model, toolCall } = await callLlm(compactMessagesForLlm(messages), nextImages, (partial) => {
-          if (token !== st.runToken) return;
-          const cleaned = partial.replace(/<think>[\s\S]*?<\/think>/ig, '').trim();
-          if (cleaned && !/<(?:action|tool_call)/i.test(cleaned) && !cleaned.startsWith('<think') && !cleaned.startsWith('{"tool"')) {
-            agentTurn.answer = cleaned;
-            updateStreamingAnswerDom(agentTurn);
-          }
-        }, turnToolMode);
+        const { text, reasoning, model, toolCall, toolCalls } = await callLlm(
+          compactMessagesForLlm(messages),
+          nextImages,
+          (partial, partialReasoning) => {
+            if (token !== st.runToken) return;
+            // Capture native reasoning stream OR inline <think>...</think> stream
+            let rText = String(partialReasoning || '');
+            const openThinkM = partial.match(/<think>([\s\S]*?)(?:<\/think>|$)/i);
+            if (openThinkM && !rText) rText = openThinkM[1].trim();
+            if (rText) {
+              agentTurn.reasoning = rText;
+              setHud('Deep thinking…');
+            }
+            const cleaned = partial
+              .replace(/<think>[\s\S]*?<\/think>/ig, '')
+              .replace(/<think>[\s\S]*$/i, '')
+              .trim();
+            if (cleaned && !/<(?:action|tool_call)/i.test(cleaned) && !cleaned.startsWith('{"tool"')) {
+              agentTurn.answer = cleaned;
+              updateStreamingAnswerDom(agentTurn);
+            }
+          },
+          turnToolMode,
+          deepThink,
+        );
         nextImages = [];
         if (model) agentTurn.model = model;
         if (token !== st.runToken) break;
 
-        let thought = '';
-        let action = null;
+        let thought = String(reasoning || '').trim();
+        let actions = [];
         let prose = '';
-        if (!mustAnswerNow && toolCall && toolCall.tool) {
-          action = toolCall;
-          thought = String(text || '').replace(/<think>[\s\S]*?<\/think>/ig, '').trim();
-          prose = thought;
+        const nativeCalls = Array.isArray(toolCalls) && toolCalls.length ? toolCalls : (toolCall?.tool ? [toolCall] : []);
+        if (!mustAnswerNow && nativeCalls.length) {
+          actions = nativeCalls.slice(0, 4);
+          const cleanInline = String(text || '').replace(/<think>([\s\S]*?)<\/think>/ig, (_, inner) => {
+            if (!thought && inner?.trim()) thought = inner.trim();
+            return '';
+          }).trim();
+          prose = cleanInline;
         } else if (!mustAnswerNow) {
           const parsed = parseAgentOutput(text);
-          thought = parsed.thought;
-          action = parsed.action;
+          if (parsed.thought) thought = [thought, parsed.thought].filter(Boolean).join('\n\n');
+          if (parsed.action) actions = [parsed.action];
           prose = parsed.prose;
         } else {
-          prose = String(text || '').replace(/<think>[\s\S]*?<\/think>/ig, '').replace(/<\/?(?:action|tool_call)[^>]*>/ig, '').trim();
+          prose = String(text || '').replace(/<think>([\s\S]*?)<\/think>/ig, (_, inner) => {
+            if (!thought && inner?.trim()) thought = inner.trim();
+            return '';
+          }).replace(/<\/?(?:action|tool_call)[^>]*>/ig, '').trim();
+        }
+        if (thought) {
+          agentTurn.reasoning = agentTurn.reasoning && !agentTurn.reasoning.includes(thought.slice(0, 40))
+            ? `${agentTurn.reasoning}\n\n${thought}`
+            : thought;
         }
 
-        if (!action) {
+        if (!actions.length) {
           agentTurn.answer = prose || text || 'Done.';
           break;
         }
 
-        const assistantHistoryMsg = text || `<action>${JSON.stringify(action)}</action>`;
+        const primaryAction = actions[0];
+        const assistantHistoryMsg = text || actions.map((a) => `<action>${JSON.stringify(a)}</action>`).join('\n');
 
-        if (action.tool === 'done') {
-          agentTurn.answer = String(action.args?.answer || prose || 'Completed.');
+        if (primaryAction.tool === 'done') {
+          agentTurn.answer = String(primaryAction.args?.answer || prose || 'Completed.');
           break;
         }
 
         // Pop up the browser ONLY when user needs to enter details / sign in / confirm!
-        if (action.tool === 'ask_user') {
-          const q = String(action.args?.question || prose || 'Please enter your details in the browser, then click Done — Continue Wali.');
+        if (primaryAction.tool === 'ask_user') {
+          const q = String(primaryAction.args?.question || prose || 'Please enter your details in the browser, then click Done — Continue Wali.');
           const sp = { tool: 'ask_user', label: 'Waiting for your input in browser', detail: q, done: false };
           agentTurn.steps.push(sp);
           agentTurn.answer = q;
@@ -1695,64 +1878,81 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
           continue;
         }
 
-        const sig = `${action.tool}:${JSON.stringify(action.args || {})}`;
+        const sig = actions.map((a) => `${a.tool}:${JSON.stringify(a.args || {})}`).join('|');
         if (sig === lastActionSig) {
           repeatCount++;
+          if (repeatCount === 1) {
+            messages.push({ role: 'assistant', content: assistantHistoryMsg });
+            messages.push({
+              role: 'user',
+              content: 'You just ran that exact same tool call. Try a different strategy (refine your query, fetch a specific URL, scroll/inspect the page, or synthesize your final answer from what you already gathered).',
+            });
+          }
           continue;
         }
         lastActionSig = sig;
+        repeatCount = 0;
         toolsUsed++;
 
-        const stepRec = {
-          tool: action.tool,
-          label: formatToolLabel(action.tool, action.args),
-          detail: [thought, JSON.stringify(action.args || {})].filter(Boolean).join('\n\n'),
-          subagents: null,
-          done: false,
-        };
-        st.activeStepRef = stepRec;
-        agentTurn.steps.push(stepRec);
-        agentTurn.answer = '';
-        renderStream(true);
+        // Execute 1 or multiple tool calls returned in this turn!
+        const combinedObs = [];
+        for (const action of actions) {
+          if (token !== st.runToken) break;
+          if (action.tool === 'done' || action.tool === 'ask_user') continue;
+          const stepRec = {
+            tool: action.tool,
+            label: formatToolLabel(action.tool, action.args),
+            detail: [actions.length === 1 ? thought : '', JSON.stringify(action.args || {})].filter(Boolean).join('\n\n'),
+            subagents: null,
+            done: false,
+          };
+          st.activeStepRef = stepRec;
+          agentTurn.steps.push(stepRec);
+          agentTurn.answer = '';
+          renderStream(true);
 
-        const { obs, captureVision, checkAuth } = await executeTool(action.tool, action.args || {});
-        st.activeStepRef = null;
-        if (token !== st.runToken) break;
+          const { obs, captureVision, checkAuth } = await executeTool(action.tool, action.args || {});
+          st.activeStepRef = null;
+          if (token !== st.runToken) break;
 
-        stepRec.done = true;
-        saveCurrentChat();
-        renderStream();
+          stepRec.done = true;
+          saveCurrentChat();
+          renderStream();
 
-        // Auto-popup browser if Wali hits a login/password/CAPTCHA wall so user signs in ONCE forever!
-        let finalObs = obs;
-        if (checkAuth) {
-          const authCheck = await checkNeedsUserSignIn();
-          if (authCheck?.needed && token === st.runToken) {
-            const authSp = { tool: 'ask_user', label: 'Sign-in / details needed', detail: authCheck.reason, done: false };
-            agentTurn.steps.push(authSp);
-            renderStream(true);
-            const userReply = await waitForUserInBrowser(authCheck.reason);
-            if (token !== st.runToken || userReply === null) break;
-            authSp.done = true;
-            renderStream();
-            finalObs = `User completed sign-in/input ("${userReply}").\n\n${await inspectAgentPage()}`;
-          }
-        }
-
-        if (captureVision && st.wvReady && st.wv && brainBadge().vision) {
-          try {
-            const wcId = st.wv.getWebContentsId?.();
-            if (wcId) {
-              const b64 = await F.native.fluxCaptureAgent?.(wcId);
-              if (b64) nextImages = [b64];
+          let finalObs = obs;
+          if (checkAuth) {
+            const authCheck = await checkNeedsUserSignIn();
+            if (authCheck?.needed && token === st.runToken) {
+              const authSp = { tool: 'ask_user', label: 'Sign-in / details needed', detail: authCheck.reason, done: false };
+              agentTurn.steps.push(authSp);
+              renderStream(true);
+              const userReply = await waitForUserInBrowser(authCheck.reason);
+              if (token !== st.runToken || userReply === null) break;
+              authSp.done = true;
+              renderStream();
+              finalObs = `User completed sign-in/input ("${userReply}").\n\n${await inspectAgentPage()}`;
             }
-          } catch { /* ignore */ }
+          }
+
+          if (captureVision && st.wvReady && st.wv && brainBadge().vision) {
+            try {
+              const wcId = st.wv.getWebContentsId?.();
+              if (wcId) {
+                const b64 = await F.native.fluxCaptureAgent?.(wcId);
+                if (b64) nextImages = [b64];
+              }
+            } catch { /* ignore */ }
+          }
+          combinedObs.push(`Tool "${action.tool}" results:\n${finalObs}`);
         }
+        if (token !== st.runToken) break;
 
         messages.push({ role: 'assistant', content: assistantHistoryMsg });
         messages.push({
           role: 'user',
-          content: `Tool "${action.tool}" results:\n${finalObs}\n\nIf this is enough to answer the user, write your final answer directly in plain Markdown now. Only call another tool if strictly necessary.`,
+          content: `${combinedObs.join('\n\n')}\n\n${researchMode && toolsUsed < 2
+            ? 'If you need deeper primary details, prices, or verification from specific URLs, call parallel_fetch or another parallel_search now; otherwise synthesize your thorough cited answer in Markdown.'
+            : 'If this is enough to give a complete, accurate answer, write your final answer directly in clean Markdown now. Only call another tool if important details are still missing.'}`,
         });
       }
 
@@ -1803,35 +2003,112 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
     renderStream();
   }
 
-  // ═══════════════════ 5. CLEAN MARKDOWN RENDERER ═══════════════════
+  // ═══════════════════ 5. RICH EDITORIAL MARKDOWN RENDERER (TABLES, LISTS, QUOTES, CODE COPY) ═══════════════════
   function renderMd(raw) {
     let s = F.esc(String(raw || ''));
     const codes = [];
-    s = s.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, _lang, code) => {
-      codes.push(`<pre><code>${code.trim()}</code></pre>`);
-      return `\u0000CODE${codes.length - 1}\u0000`;
+    s = s.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+      const cleanCode = code.trim();
+      const langLbl = lang ? `<span class="wali-code-lang">${lang}</span>` : '<span class="wali-code-lang">code</span>';
+      codes.push(
+        `<div class="wali-code-block"><div class="wali-code-head">${langLbl}<button type="button" class="wali-code-copy">Copy</button></div><pre><code>${cleanCode}</code></pre></div>`,
+      );
+      return `\n\u0000CODE${codes.length - 1}\u0000\n`;
     });
     s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" class="fa-link">$1</a>');
+    const links = [];
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, label, href) => {
+      links.push(`<a href="${href}" class="fa-link">${label}</a>`);
+      return `\u0000LINK${links.length - 1}\u0000`;
+    });
+    // Auto-link bare https:// URLs so Wali never outputs unclickable raw URLs
+    s = s.replace(/(https?:\/\/[^\s<)"']+)/g, (rawUrl) => {
+      const cleaned = rawUrl.replace(/[.,;:!?]+$/, '');
+      const trail = rawUrl.slice(cleaned.length);
+      let label = cleaned;
+      try {
+        const u = new URL(cleaned);
+        const host = u.hostname.replace(/^www\./, '');
+        const p = u.pathname && u.pathname !== '/' ? u.pathname.slice(0, 32) + (u.pathname.length > 32 ? '…' : '') : '';
+        label = host + p;
+      } catch { /* keep cleaned */ }
+      links.push(`<a href="${cleaned}" class="fa-link">${label}</a>`);
+      return `\u0000LINK${links.length - 1}\u0000${trail}`;
+    });
+
     const lines = s.split('\n');
     const out = [];
     let inUl = false;
-    for (const line of lines) {
-      const m = line.match(/^\s*[-*•]\s+(.*)$/);
-      const h = line.match(/^#{1,3}\s+(.*)$/);
-      if (m) {
-        if (!inUl) { out.push('<ul>'); inUl = true; }
-        out.push(`<li>${m[1]}</li>`);
-      } else {
-        if (inUl) { out.push('</ul>'); inUl = false; }
-        if (h) out.push(`<h4>${h[1]}</h4>`);
-        else if (line.trim()) out.push(`<p>${line}</p>`);
+    let inOl = false;
+    const closeLists = () => {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (inOl) { out.push('</ol>'); inOl = false; }
+    };
+    const splitRow = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+    const isTableSep = (line) => /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?$/.test(line.trim());
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      // Markdown Table
+      if (trimmed.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+        closeLists();
+        const headers = splitRow(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].trim().includes('|') && !lines[i].trim().startsWith('\u0000CODE')) {
+          rows.push(splitRow(lines[i]));
+          i++;
+        }
+        i--;
+        const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>`;
+        const tbody = `<tbody>${rows.map((r) => `<tr>${headers.map((_, ci) => `<td>${r[ci] || ''}</td>`).join('')}</tr>`).join('')}</tbody>`;
+        out.push(`<div class="wali-table-wrap"><table class="wali-table">${thead}${tbody}</table></div>`);
+        continue;
       }
+
+      if (/^(\u0000CODE\d+\u0000)$/.test(trimmed)) {
+        closeLists();
+        out.push(trimmed);
+        continue;
+      }
+      if (/^([-*_]){3,}$/.test(trimmed)) {
+        closeLists();
+        out.push('<hr class="wali-hr">');
+        continue;
+      }
+      const bq = line.match(/^\s*&gt;\s?(.*)$/);
+      if (bq) {
+        closeLists();
+        out.push(`<blockquote class="wali-quote">${bq[1]}</blockquote>`);
+        continue;
+      }
+      const ulM = line.match(/^\s*[-*•]\s+(.*)$/);
+      if (ulM) {
+        if (inOl) { out.push('</ol>'); inOl = false; }
+        if (!inUl) { out.push('<ul>'); inUl = true; }
+        out.push(`<li>${ulM[1]}</li>`);
+        continue;
+      }
+      const olM = line.match(/^\s*\d+[.)]\s+(.*)$/);
+      if (olM) {
+        if (inUl) { out.push('</ul>'); inUl = false; }
+        if (!inOl) { out.push('<ol>'); inOl = true; }
+        out.push(`<li>${olM[1]}</li>`);
+        continue;
+      }
+      closeLists();
+      const h = line.match(/^#{1,4}\s+(.*)$/);
+      if (h) out.push(`<h4>${h[1]}</h4>`);
+      else if (trimmed) out.push(`<p>${line}</p>`);
     }
-    if (inUl) out.push('</ul>');
-    return out.join('').replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codes[Number(i)] || '');
+    closeLists();
+    return out.join('')
+      .replace(/\u0000LINK(\d+)\u0000/g, (_, i) => links[Number(i)] || '')
+      .replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codes[Number(i)] || '');
   }
 
   function updateStreamingAnswerDom(turn) {
@@ -1867,7 +2144,7 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
 
     const seg = F.h('div.pv-seg.four', { style: { marginBottom: '2px' } },
       F.h(`button${st.setupTab === 'cloud' ? '.on' : ''}`, { text: 'Cloud Ollama', onclick: () => { st.setupTab = 'cloud'; renderKeyOverlay(); } }),
-      F.h(`button${st.setupTab === 'local' ? '.on' : ''}`, { text: 'Local Mac', onclick: () => { st.setupTab = 'local'; renderKeyOverlay(); } }),
+      F.h(`button${st.setupTab === 'local' ? '.on' : ''}`, { text: F.isMac ? 'Local Mac' : 'Local PC', onclick: () => { st.setupTab = 'local'; renderKeyOverlay(); } }),
       F.h(`button${st.setupTab === 'voice' ? '.on' : ''}`, { text: 'Voice', onclick: () => { st.setupTab = 'voice'; renderKeyOverlay(); } }),
       F.h(`button${st.setupTab === 'api' ? '.on' : ''}`, { text: 'API Key', onclick: () => { st.setupTab = 'api'; renderKeyOverlay(); } }),
     );
@@ -1978,13 +2255,14 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
     } else if (st.setupTab === 'local') {
       const hasBin = !!eng.installedBinary;
       const prog = st.engineProg;
+      const devName = F.isMac ? 'Mac' : 'PC';
       body.append(
         F.h('div', { style: { fontSize: '12px', color: 'var(--fg-dim)', lineHeight: '1.45' } },
           eng.running && !eng.isCloud
             ? `Local Ollama is running (${models.length} models installed).`
             : hasBin
-              ? 'Local Ollama is installed on your Mac. Click Start to run offline.'
-              : 'Install Local Ollama on your Mac (requires ~2–4 GB free disk space; use Cloud Ollama tab for 0 MB on your Mac).',
+              ? `Local Ollama is installed on your ${devName}. Click Start to run offline.`
+              : `Install Local Ollama on your ${devName} (requires ~2–4 GB free disk space; use Cloud Ollama tab for 0 MB on disk).`,
         ),
         prog ? F.h('div', { style: { fontSize: '11.5px', color: 'var(--accent)' }, text: `${prog.text || 'Installing…'} (${prog.pct || 0}%)` }) : '',
         F.h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
@@ -2186,6 +2464,16 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
     // 2) Centered Conversation Stream
     st.streamEl = F.h('div.wali-stream');
     st.streamEl.addEventListener('click', (e) => {
+      const copyBtn = e.target.closest('button.wali-code-copy');
+      if (copyBtn) {
+        const codeText = copyBtn.closest('.wali-code-block')?.querySelector('pre code')?.textContent || '';
+        if (codeText) {
+          navigator.clipboard.writeText(codeText).catch(() => {});
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1400);
+        }
+        return;
+      }
       const a = e.target.closest('a.fa-link');
       if (a && a.href) { e.preventDefault(); openInWaliBrowser(a.href); }
     });
@@ -2215,7 +2503,12 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendNow(); }
     };
 
+    let webRecog = null;
     const stopVoiceRecognition = (cancel = false, clearInput = true) => {
+      if (webRecog) {
+        try { if (cancel) webRecog.abort(); else webRecog.stop(); } catch { /* ignore */ }
+        webRecog = null;
+      }
       F.native.fluxVoiceStop?.({ cancel }).catch(() => {});
       if (cancel) {
         st.listening = false;
@@ -2240,7 +2533,7 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
       st.listenState = 'starting';
       updateComposerState();
 
-      if (F.native.fluxVoiceStart) {
+      if (F.isMac && F.native.fluxVoiceStart) {
         const r = await F.native.fluxVoiceStart().catch(() => ({ ok: false, error: 'Could not start microphone.' }));
         if (r?.ok) return;
         st.listening = false;
@@ -2250,10 +2543,55 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
         return;
       }
 
+      // Cross-platform Web Speech API fallback (Windows & Linux)
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SR) {
+        try {
+          const rec = new SR();
+          rec.lang = navigator.language || 'en-US';
+          rec.interimResults = true;
+          rec.continuous = false;
+          let finalText = '';
+          rec.onstart = () => { st.listenState = 'ready'; updateComposerState(); };
+          rec.onresult = (ev) => {
+            let interim = '';
+            for (let i = ev.resultIndex; i < ev.results.length; i++) {
+              const t = ev.results[i][0]?.transcript || '';
+              if (ev.results[i].isFinal) finalText += t;
+              else interim += t;
+            }
+            const shown = (finalText + interim).trim();
+            if (shown && st.textareaEl) {
+              st.listenState = 'hearing';
+              st.spokeDraft = true;
+              st.textareaEl.value = st.voicePrefix ? `${st.voicePrefix} ${shown}` : shown;
+              st.textareaEl.oninput?.();
+              updateVoiceBar();
+            }
+          };
+          rec.onerror = () => {
+            webRecog = null;
+            st.listening = false;
+            st.listenState = 'idle';
+            updateComposerState();
+            F.toast('Voice dictation unavailable — check Windows microphone permissions.', { icon: 'mic' });
+          };
+          rec.onend = () => {
+            webRecog = null;
+            st.listening = false;
+            st.listenState = 'idle';
+            updateComposerState();
+          };
+          webRecog = rec;
+          rec.start();
+          return;
+        } catch { /* fall through */ }
+      }
+
       st.listening = false;
       st.listenState = 'idle';
       updateComposerState();
-      F.toast('Microphone voice input is only available on macOS.', { icon: 'mic' });
+      F.toast('Voice input is not available on this device.', { icon: 'mic' });
     };
     st.startVoiceRecognition = startVoiceRecognition;
 
@@ -2280,6 +2618,23 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
 
     st.cpuBannerEl = F.h('div.wali-cpu-banner', { hidden: true });
 
+    const setSmartMode = (mode) => {
+      st.smartMode = mode;
+      updateComposerState();
+    };
+    st.modeBarEl = F.h('div.wali-composer-opts', {},
+      F.h('div.wali-mode-seg', {},
+        F.h('button.wali-mode-btn', { dataset: { mode: 'auto', tip: 'Smart Auto routing (instant chat, web search, tabs & browser)' }, text: 'Auto', onclick: () => setSmartMode('auto') }),
+        F.h('button.wali-mode-btn', { dataset: { mode: 'think', tip: 'Deep Think: step-by-step reasoning & verification' }, text: 'Deep Think', onclick: () => setSmartMode('think') }),
+        F.h('button.wali-mode-btn', { dataset: { mode: 'research', tip: 'Deep Research: multi-round parallel search & cited comparison' }, text: 'Research', onclick: () => setSmartMode('research') }),
+      ),
+      st.tabsPillEl = F.h('button.wali-ctx-pill', {
+        html: `${F.icon('layers')}<span>Tabs</span>`,
+        dataset: { tip: 'Let Wali read your open Fray tabs when relevant' },
+        onclick: () => { st.includeUserTabs = !st.includeUserTabs; updateComposerState(); },
+      }),
+    );
+
     st.composerEl = F.h('div.wali-composer-wrap', {},
       F.h('div.wali-composer', {},
         st.cpuBannerEl,
@@ -2287,7 +2642,7 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
         F.h('div.wali-composer-box', {},
           st.textareaEl,
           F.h('div.wali-composer-foot', {},
-            F.h('span.wali-mic-hint', { text: 'Tap the mic to speak, or type a message' }),
+            st.modeBarEl,
             F.h('div.wali-composer-acts', {},
               st.micBtnEl,
               st.sendBtnEl,
@@ -2468,6 +2823,17 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
       st.sendBtnEl.innerHTML = F.icon(isStop ? 'stop' : 'send');
       st.sendBtnEl.dataset.tip = isStop ? 'Stop Wali' : 'Send';
     }
+    if (st.modeBarEl) {
+      st.modeBarEl.querySelectorAll('.wali-mode-btn').forEach((b) => {
+        b.classList.toggle('on', b.dataset.mode === st.smartMode);
+      });
+    }
+    if (st.tabsPillEl) {
+      const openWebCount = (F.tabs || []).filter((t) => /^https?:/.test(t.url || '')).length;
+      st.tabsPillEl.classList.toggle('on', st.includeUserTabs);
+      const lbl = st.tabsPillEl.querySelector('span');
+      if (lbl) lbl.textContent = openWebCount ? `Tabs (${openWebCount})` : 'Tabs';
+    }
     if (st.textareaEl) {
       st.textareaEl.placeholder = st.listening
         ? (st.listenState === 'permission' ? 'Allow microphone access on the macOS prompt…' : 'Listening… speak now')
@@ -2475,7 +2841,11 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
           ? 'Reply to Wali or finish in the browser popup…'
           : st.running
             ? 'Wali is working in the background…'
-            : 'Ask Wali anything…';
+            : st.smartMode === 'think'
+              ? 'Ask Wali a hard problem to think through deeply…'
+              : st.smartMode === 'research'
+                ? 'Ask Wali to research across multiple live sources…'
+                : 'Ask Wali anything…';
     }
   }
 
@@ -2540,6 +2910,15 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
             }
             box.append(stepsWrap);
           }
+          if (turn.reasoning) {
+            box.append(F.h('details.wali-think-box', {},
+              F.h('summary', {},
+                F.h('span.fa-step-ic', { html: F.icon('brain') }),
+                F.h('span', { text: 'Thought process' }),
+              ),
+              F.h('div.wali-think-body', { text: turn.reasoning }),
+            ));
+          }
           if (turn.error) {
             box.append(F.h('div.fa-err', { text: turn.error }));
           } else if (turn.answer || turn.streaming) {
@@ -2586,6 +2965,7 @@ Use Wali Browser strictly for the requested website/app. Take the fewest steps p
     document.body.classList.add('wali-open');
     F.$('#btn-wali')?.classList.add('on');
     refreshEngine().then(() => {
+      updateComposerState();
       renderStream();
       setTimeout(() => st.textareaEl?.focus(), 40);
     });

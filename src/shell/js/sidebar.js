@@ -1150,6 +1150,8 @@
   $('#btn-media-hub').onclick = (e) => { e.stopPropagation(); F.toggleMediaHub?.(); };
   $('#btn-profile').onclick = (e) => { e.stopPropagation(); F.toggleProfilePop?.(); };
   $('#btn-ext').onclick = (e) => { e.stopPropagation(); F.toggleExtPop?.(); };
+  const dlBtn = $('#btn-dl');
+  if (dlBtn) dlBtn.onclick = (e) => { e.stopPropagation(); F.toggleDownloadsPop?.(); };
   $('#btn-cws-install').onclick = async (e) => {
     e.stopPropagation();
     const btn = $('#btn-cws-install');

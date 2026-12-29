@@ -581,60 +581,391 @@
     );
   }
 
-  // ───────────── Chrome-style Floating Download Pill ─────────────
+  // ───────────── Chrome-Style Downloads Toolbar Widget & Popover (#btn-dl + #dl-pop) ─────────────
+  const DL_STORE_KEY = `fray_downloads_v1_${F.profileId || 'default'}`;
+  const dlPop = $('#dl-pop');
+  const dlBtn = $('#btn-dl');
   const dlPill = $('#dl-pill');
-  let dlHideTimer = 0;
-  F.updateDownloadPill = (item) => {
-    clearTimeout(dlHideTimer);
-    dlPill.hidden = false;
-    dlPill.innerHTML = '';
-    const pct = item.total ? Math.round((item.received / item.total) * 100) : 0;
-    const sub = item.state === 'progressing' ? `${F.bytes(item.received)}${item.total ? ` · ${pct}%` : ''}`
-      : item.state === 'completed' ? 'Download complete' : item.state;
-    dlPill.append(
-      F.h('span', { html: F.icon('download'), style: { color: 'var(--accent)', display: 'grid' } }),
-      F.h('div.dl-meta', {},
-        F.h('div.dl-name', { text: item.name }),
-        F.h('div.dl-sub', { text: sub }),
-        item.state === 'progressing' ? F.h('div.progress', {}, F.h('i', { style: { width: `${pct}%` } })) : '',
+  if (dlPill) dlPill.hidden = true;
+
+  let dlItems = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DL_STORE_KEY) || '[]');
+      if (!Array.isArray(saved)) return [];
+      return saved.slice(0, 40).map((d) => (
+        d && (d.state === 'progressing' || d.state === 'paused')
+          ? { ...d, state: 'interrupted', speed: 0, eta: 0 }
+          : d
+      ));
+    } catch { return []; }
+  })();
+  let dlAutoCloseTimer = 0;
+  let dlDoneFlashTimer = 0;
+  let dlHovered = false;
+  let dlShowDoneCheck = false;
+  const dlSeenIds = new Set(dlItems.map((d) => d.id));
+
+  function saveDlItems() {
+    try { localStorage.setItem(DL_STORE_KEY, JSON.stringify(dlItems.slice(0, 40))); } catch { /* ignore */ }
+  }
+
+  function formatEta(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (!s) return '';
+    if (s < 60) return `${s}s left`;
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    if (m < 60) return rem ? `${m}m ${rem}s left` : `${m}m left`;
+    const h = Math.floor(m / 60);
+    return `${h}h ${m % 60}m left`;
+  }
+
+  function formatRelAgo(ts) {
+    const diff = Math.max(0, Math.floor((Date.now() - (Number(ts) || Date.now())) / 1000));
+    if (diff < 20) return 'Just now';
+    if (diff < 60) return `${diff}s ago`;
+    const m = Math.floor(diff / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    return `${Math.floor(h / 24)}d ago`;
+  }
+
+  function fileBadge(name = '') {
+    const ext = (String(name).split('.').pop() || '').toLowerCase();
+    if (['dmg', 'pkg', 'app', 'exe', 'msi'].includes(ext)) return { tag: ext.toUpperCase(), cls: 'app' };
+    if (['zip', 'tar', 'gz', 'tgz', 'rar', '7z', 'xz'].includes(ext)) return { tag: 'ZIP', cls: 'zip' };
+    if (ext === 'pdf') return { tag: 'PDF', cls: 'pdf' };
+    if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'heic', 'avif'].includes(ext)) return { tag: 'IMG', cls: 'img' };
+    if (['mp4', 'mov', 'webm', 'mkv', 'avi'].includes(ext)) return { tag: 'VID', cls: 'vid' };
+    if (['mp3', 'wav', 'flac', 'm4a', 'ogg'].includes(ext)) return { tag: 'AUD', cls: 'aud' };
+    if (['js', 'ts', 'py', 'json', 'html', 'css', 'md', 'swift', 'sh', 'fraymod', 'fraysync'].includes(ext)) return { tag: ext.slice(0, 4).toUpperCase(), cls: 'code' };
+    if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'txt'].includes(ext)) return { tag: ext.slice(0, 3).toUpperCase(), cls: 'doc' };
+    return { tag: (ext && ext.length <= 4 ? ext.toUpperCase() : 'FILE'), cls: 'file' };
+  }
+
+  function updateDlButton() {
+    if (!dlBtn) return;
+    const active = dlItems.filter((d) => d.state === 'progressing' || d.state === 'paused');
+    const progressing = dlItems.filter((d) => d.state === 'progressing');
+    const icEl = dlBtn.querySelector('.dl-tb-ic');
+    const badgeEl = dlBtn.querySelector('.dl-tb-badge');
+    const ringFg = dlBtn.querySelector('.dl-ring-fg');
+    const C = 2 * Math.PI * 9.5; // ~59.69
+
+    dlBtn.classList.toggle('is-active', active.length > 0);
+    dlBtn.classList.toggle('is-paused', active.length > 0 && progressing.length === 0);
+    dlBtn.classList.toggle('is-done', dlShowDoneCheck && active.length === 0);
+
+    if (icEl) {
+      icEl.innerHTML = (dlShowDoneCheck && active.length === 0) ? F.icon('check') : F.icon('download');
+    }
+    if (ringFg) {
+      ringFg.style.strokeDasharray = `${C}`;
+      if (active.length > 0) {
+        let sumRec = 0; let sumTot = 0;
+        for (const d of active) { sumRec += (d.received || 0); sumTot += (d.total || 0); }
+        const pct = sumTot > 0 ? Math.max(0.04, Math.min(1, sumRec / sumTot)) : 0.32;
+        ringFg.style.strokeDashoffset = `${(C * (1 - pct)).toFixed(2)}`;
+      } else {
+        ringFg.style.strokeDashoffset = `${C}`;
+      }
+    }
+    if (badgeEl) {
+      if (active.length > 1) {
+        badgeEl.textContent = String(active.length);
+        badgeEl.hidden = false;
+      } else {
+        badgeEl.hidden = true;
+      }
+    }
+    if (active.length) {
+      const top = active[0];
+      const pct = top.total ? Math.round((top.received / top.total) * 100) : 0;
+      dlBtn.dataset.tip = `${active.length} active download${active.length > 1 ? 's' : ''} (${pct}%)`;
+    } else {
+      dlBtn.dataset.tip = 'Downloads (⌘⇧J)';
+    }
+  }
+
+  function positionDlPop() {
+    if (!dlPop) return;
+    const anchor = (dlBtn && !dlBtn.hidden && dlBtn.getBoundingClientRect().width > 0) ? dlBtn : $('#urlbar');
+    const W = 360;
+    if (anchor) {
+      const r = anchor.getBoundingClientRect();
+      const left = F.clamp(r.right - W, 12, window.innerWidth - W - 12);
+      const top = Math.min(window.innerHeight - 160, Math.round(r.bottom + 8));
+      dlPop.style.left = `${Math.round(left)}px`;
+      dlPop.style.top = `${Math.max(12, top)}px`;
+    }
+  }
+
+  function renderDlPop() {
+    if (!dlPop) return;
+    dlPop.innerHTML = '';
+
+    const activeCount = dlItems.filter((d) => d.state === 'progressing' || d.state === 'paused').length;
+    const hasFinished = dlItems.some((d) => d.state !== 'progressing' && d.state !== 'paused');
+
+    const head = F.h('div.dl-pop-head', {},
+      F.h('div.dl-pop-title', {},
+        F.h('span', { text: activeCount ? `Downloads (${activeCount} active)` : 'Recent download history' }),
       ),
-      item.state === 'completed'
-        ? F.h('button.btn.sm', { text: 'Open', onclick: () => F.native.openDownload(item.path) })
-        : '',
-      F.h('button.ib.xs', { html: F.icon('x'), onclick: () => { dlPill.hidden = true; } }),
+      F.h('div.dl-pop-hacts', {},
+        F.h('button.ib.xs', {
+          html: F.icon('folder'),
+          dataset: { tip: 'Open Downloads folder' },
+          onclick: () => { F.native.openDownloadsFolder?.(); },
+        }),
+        hasFinished ? F.h('button.ib.xs', {
+          html: F.icon('trash'),
+          dataset: { tip: 'Clear finished downloads' },
+          onclick: () => {
+            dlItems = dlItems.filter((d) => d.state === 'progressing' || d.state === 'paused');
+            saveDlItems();
+            updateDlButton();
+            renderDlPop();
+          },
+        }) : '',
+      ),
     );
+
+    const list = F.h('div.dl-pop-list');
+    if (!dlItems.length) {
+      list.append(F.h('div.dl-pop-empty', {},
+        F.h('div.dl-empty-ic', { html: F.icon('download') }),
+        F.h('strong', { text: 'No recent downloads' }),
+        F.h('span', { text: 'Files you download will appear here with live progress and quick actions.' }),
+      ));
+    } else {
+      for (const d of dlItems.slice(0, 12)) {
+        const isProg = d.state === 'progressing';
+        const isPaused = d.state === 'paused';
+        const isDone = d.state === 'completed';
+        const isFail = !isProg && !isPaused && !isDone;
+        const pct = d.total > 0 ? Math.min(100, Math.round((d.received / d.total) * 100)) : 0;
+        const badge = fileBadge(d.name);
+
+        let subTxt = '';
+        if (isProg) {
+          const parts = [
+            d.total ? `${F.bytes(d.received)} / ${F.bytes(d.total)}` : F.bytes(d.received),
+            d.speed ? `${F.bytes(d.speed)}/s` : (d.total ? `${pct}%` : 'Downloading…'),
+            d.eta ? formatEta(d.eta) : '',
+          ].filter(Boolean);
+          subTxt = parts.join(' · ');
+        } else if (isPaused) {
+          subTxt = `Paused · ${F.bytes(d.received)}${d.total ? ` / ${F.bytes(d.total)} (${pct}%)` : ''}`;
+        } else if (isDone) {
+          subTxt = `${F.bytes(d.total || d.received)} · Done · ${formatRelAgo(d.updatedAt || d.started)}`;
+        } else {
+          subTxt = `${d.state === 'cancelled' ? 'Cancelled' : 'Interrupted'} · ${formatRelAgo(d.updatedAt || d.started)}`;
+        }
+
+        const acts = F.h('div.dl-row-acts');
+        if (isProg) {
+          acts.append(
+            F.h('button.ib.xs', {
+              html: F.icon('pause'),
+              dataset: { tip: 'Pause' },
+              onclick: (e) => { e.stopPropagation(); F.native.pauseDownload?.(d.id); },
+            }),
+            F.h('button.ib.xs', {
+              html: F.icon('x'),
+              dataset: { tip: 'Cancel' },
+              onclick: (e) => { e.stopPropagation(); F.native.cancelDownload?.(d.id); },
+            }),
+          );
+        } else if (isPaused) {
+          acts.append(
+            F.h('button.ib.xs', {
+              html: F.icon('play'),
+              dataset: { tip: 'Resume' },
+              onclick: (e) => { e.stopPropagation(); F.native.resumeDownload?.(d.id); },
+            }),
+            F.h('button.ib.xs', {
+              html: F.icon('x'),
+              dataset: { tip: 'Cancel' },
+              onclick: (e) => { e.stopPropagation(); F.native.cancelDownload?.(d.id); },
+            }),
+          );
+        } else if (isDone) {
+          acts.append(
+            F.h('button.ib.xs', {
+              html: F.icon('folder'),
+              dataset: { tip: 'Show in Finder' },
+              onclick: (e) => { e.stopPropagation(); F.native.showDownload?.(d.path); },
+            }),
+            d.url ? F.h('button.ib.xs', {
+              html: F.icon('link'),
+              dataset: { tip: 'Copy download link' },
+              onclick: (e) => {
+                e.stopPropagation();
+                navigator.clipboard?.writeText(d.url).catch(() => {});
+                F.toast('Copied download link', { icon: 'link' });
+              },
+            }) : '',
+            F.h('button.ib.xs', {
+              html: F.icon('x'),
+              dataset: { tip: 'Remove from list' },
+              onclick: (e) => {
+                e.stopPropagation();
+                dlItems = dlItems.filter((x) => x.id !== d.id);
+                saveDlItems();
+                updateDlButton();
+                renderDlPop();
+              },
+            }),
+          );
+        } else {
+          acts.append(
+            d.url ? F.h('button.ib.xs', {
+              html: F.icon('reload'),
+              dataset: { tip: 'Retry download' },
+              onclick: (e) => { e.stopPropagation(); F.native.retryDownload?.(d.url); },
+            }) : '',
+            F.h('button.ib.xs', {
+              html: F.icon('x'),
+              dataset: { tip: 'Remove' },
+              onclick: (e) => {
+                e.stopPropagation();
+                dlItems = dlItems.filter((x) => x.id !== d.id);
+                saveDlItems();
+                updateDlButton();
+                renderDlPop();
+              },
+            }),
+          );
+        }
+
+        const row = F.h(`div.dl-pop-row${isDone ? '.clickable' : ''}${isFail ? '.is-fail' : ''}`, {
+          onclick: () => {
+            if (isDone && d.path) {
+              F.native.openDownload?.(d.path);
+              dlPop.hidden = true;
+            }
+          },
+        },
+          F.h(`div.dl-type-badge.t-${badge.cls}`, { text: badge.tag }),
+          F.h('div.dl-row-main', {},
+            F.h('div.dl-row-name', { text: d.name, title: d.name }),
+            F.h('div.dl-row-sub', { text: subTxt }),
+            (isProg || isPaused) ? F.h(`div.dl-row-bar${isPaused ? '.paused' : ''}${!d.total ? '.indet' : ''}`, {},
+              F.h('i', { style: { width: d.total ? `${pct}%` : '45%' } }),
+            ) : '',
+          ),
+          acts,
+        );
+        list.append(row);
+      }
+    }
+
+    const foot = F.h('div.dl-pop-foot', {},
+      F.h('button.dl-pop-all', {
+        onclick: () => { dlPop.hidden = true; F.panels.open('downloads'); },
+      },
+        F.h('span', { text: 'Full download history' }),
+        F.h('kbd', { text: `${F.mod}⇧J` }),
+      ),
+    );
+
+    dlPop.append(head, list, foot);
+  }
+
+  if (dlPop) {
+    dlPop.addEventListener('mouseenter', () => { dlHovered = true; clearTimeout(dlAutoCloseTimer); });
+    dlPop.addEventListener('mouseleave', () => { dlHovered = false; });
+  }
+  document.addEventListener('mousedown', (e) => {
+    if (dlPop && !dlPop.hidden && !e.target.closest('#dl-pop') && !e.target.closest('#btn-dl')) {
+      dlPop.hidden = true;
+    }
+  });
+  F.on('escape', () => { if (dlPop) dlPop.hidden = true; });
+  F.on('page-focus', () => { if (dlPop && !dlHovered) dlPop.hidden = true; });
+
+  F.toggleDownloadsPop = (forceOpen = null) => {
+    if (!dlPop) return;
+    clearTimeout(dlAutoCloseTimer);
+    const shouldOpen = forceOpen === null ? dlPop.hidden : !!forceOpen;
+    if (!shouldOpen) { dlPop.hidden = true; return; }
+    renderDlPop();
+    positionDlPop();
+    dlPop.hidden = false;
+  };
+
+  F.getDownloads = () => dlItems;
+
+  F.updateDownloadPill = (item) => {
+    if (!item || !item.id) return;
+    const isNew = !dlSeenIds.has(item.id);
+    dlSeenIds.add(item.id);
+
+    const idx = dlItems.findIndex((d) => d.id === item.id);
+    if (idx >= 0) dlItems[idx] = { ...dlItems[idx], ...item };
+    else dlItems.unshift(item);
+    dlItems = dlItems.slice(0, 40);
+    saveDlItems();
+
     if (item.state === 'completed') {
-      dlHideTimer = setTimeout(() => { dlPill.hidden = true; }, 6500);
+      dlShowDoneCheck = true;
+      clearTimeout(dlDoneFlashTimer);
+      dlDoneFlashTimer = setTimeout(() => { dlShowDoneCheck = false; updateDlButton(); }, 3400);
+    }
+
+    updateDlButton();
+
+    // Auto-pop Chrome-style Downloads bubble when a new download starts!
+    if (isNew && item.state === 'progressing') {
+      clearTimeout(dlAutoCloseTimer);
+      renderDlPop();
+      positionDlPop();
+      if (dlPop) dlPop.hidden = false;
+    } else if (dlPop && !dlPop.hidden) {
+      renderDlPop();
+    }
+
+    // Auto-dismiss after completion if user isn't interacting with the bubble
+    const anyActive = dlItems.some((d) => d.state === 'progressing' || d.state === 'paused');
+    if (item.state === 'completed' && !anyActive && dlPop && !dlPop.hidden && !dlHovered) {
+      clearTimeout(dlAutoCloseTimer);
+      dlAutoCloseTimer = setTimeout(() => {
+        if (dlPop && !dlHovered) dlPop.hidden = true;
+      }, 5500);
     }
   };
+
+  // Initialize toolbar Downloads icon immediately on startup
+  updateDlButton();
 
   // ───────────── Keyboard Shortcuts Cheat Sheet (⌘/) ─────────────
   F.showShortcuts = () => F.modal((box, close) => {
     const m = F.mod;
     const list = [
-      ['Command Palette', `${m}K`],
-      ['New Tab', `${m}T`],
-      ['New Tab Group', `⌥${m}G`],
-      ['Focus Address Bar', `${m}L`],
-      ['Search Open Tabs', `${m}⇧A`],
-      ['Close Tab', `${m}W`],
-      ['Reopen Closed Tab', `${m}⇧T`],
-      ['Toggle Compact Sidebar', `${m}S`],
-      ['Zen Focus Mode', `${m}⇧F`],
+      ['Command Palette', F.fmtKeys('⌘K')],
+      ['New Tab', F.fmtKeys('⌘T')],
+      ['New Tab Group', F.fmtKeys('⌥⌘G')],
+      ['Focus Address Bar', F.fmtKeys('⌘L')],
+      ['Search Open Tabs', F.fmtKeys('⌘⇧A')],
+      ['Close Tab', F.fmtKeys('⌘W')],
+      ['Reopen Closed Tab', F.fmtKeys('⌘⇧T')],
+      ['Toggle Compact Sidebar', F.fmtKeys('⌘S')],
+      ['Zen Focus Mode', F.fmtKeys('⌘⇧F')],
       ['Spatial Tab Switcher', 'Ctrl+Tab'],
-      ['Split View', `${m}\\`],
-      ['Web AI Sidebar', `${m}E`],
-      ['Wali AI Agent', `⌥${m}B`],
-      ['Fray Studio', `⌥${m}S`],
-      ['Panic Button', `${m}⇧X / F12`],
-      ['Reader Mode', `⌥${m}R`],
-      ['Picture in Picture', `${m}⇧P`],
-      ['Find in Page', `${m}F`],
-      ['Screenshot Page', `${m}⇧S`],
-      ['Glance Link Preview', 'Option + Click'],
-      ['Next / Prev Workspace', 'Ctrl+⌥+← / →'],
-      ['Welcome to Fray Tour', '⇧⌥K'],
-      ['Settings', `${m},`],
+      ['Split View', F.fmtKeys('⌘\\')],
+      ['Web AI Sidebar', F.fmtKeys('⌘E')],
+      ['Wali AI Agent', F.fmtKeys('⌥⌘B')],
+      ['Fray Studio', F.fmtKeys('⌥⌘S')],
+      ['Panic Button', F.fmtKeys('⌘⇧X / F12')],
+      ['Reader Mode', F.fmtKeys('⌥⌘R')],
+      ['Picture in Picture', F.fmtKeys('⌘⇧P')],
+      ['Find in Page', F.fmtKeys('⌘F')],
+      ['Screenshot Page', F.fmtKeys('⌘⇧S')],
+      ['Glance Link Preview', F.isMac ? 'Option + Click' : 'Alt + Click'],
+      ['Next / Prev Workspace', F.isMac ? 'Ctrl+⌥+← / →' : 'Ctrl+Alt+← / →'],
+      ['Welcome to Fray Tour', F.fmtKeys('⇧⌥K')],
+      ['Settings', F.fmtKeys('⌘,')],
     ];
     const grid = F.h('div.sc-grid');
     list.forEach(([label, keys]) => {
