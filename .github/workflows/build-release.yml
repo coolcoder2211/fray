@@ -45,6 +45,12 @@ jobs:
           codesign --verify --deep --strict --verbose=2 dist/mac-arm64/Fray.app
           npx electron-builder --mac dmg --prepackaged dist/mac-arm64/Fray.app --publish never
 
+      - name: Smoke-test packaged macOS Fray.app
+        run: |
+          set -o pipefail
+          dist/mac-arm64/Fray.app/Contents/MacOS/Fray --smoke-test 2>&1 | tee /tmp/smoke-test.log
+          grep -q "SMOKE_TEST_PASS" /tmp/smoke-test.log
+
       - name: Verify signed app inside DMG and compute SHA-256
         run: |
           FOUND=$(ls dist/*.dmg | head -n 1)
