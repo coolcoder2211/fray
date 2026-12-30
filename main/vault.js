@@ -1,23 +1,62 @@
-// Flux Password Vault — encrypted local credential storage using OS Keychain (Electron safeStorage)
+// Flux Password Vault — encrypted local storage with Custom PIN & macOS Touch ID (Fingerprint) unlock
 'use strict';
-const { safeStorage } = require('electron');
+const { safeStorage, systemPreferences } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
 function createVault(dataDir) {
   const file = path.join(dataDir, 'vault.json');
+  const keyFile = path.join(dataDir, '.vault-key');
+  let unlockedUntil = 0;
+  const UNLOCK_TTL_MS = 15 * 60 * 1000;
+
+  function getLocalKey() {
+    try {
+      if (fs.existsSync(keyFile)) {
+        const b = Buffer.from(fs.readFileSync(keyFile, 'utf8').trim(), 'hex');
+        if (b.length === 32) return b;
+      }
+    } catch { /* generate fresh */ }
+    const k = crypto.randomBytes(32);
+    try { fs.writeFileSync(keyFile, k.toString('hex'), { mode: 0o600 }); } catch { /* ignore */ }
+    return k;
+  }
+
+  function encryptLocal(plain) {
+    const key = getLocalKey();
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+    const enc = Buffer.concat([cipher.update(String(plain), 'utf8'), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    return { enc: 'aes', iv: iv.toString('base64'), tag: tag.toString('base64'), data: enc.toString('base64') };
+  }
+
+  function decryptLocal(obj) {
+    const key = getLocalKey();
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(obj.iv, 'base64'));
+    decipher.setAuthTag(Buffer.from(obj.tag, 'base64'));
+    return Buffer.concat([decipher.update(Buffer.from(obj.data, 'base64')), decipher.final()]).toString('utf8');
+  }
 
   function encrypt(plain) {
-    if (safeStorage.isEncryptionAvailable()) {
-      return { enc: 'safe', data: safeStorage.encryptString(String(plain)).toString('base64') };
+    // Prefer local AES-256-GCM so macOS Keychain never blocks/cancels saves, while keeping vault.json encrypted on disk
+    try {
+      return encryptLocal(plain);
+    } catch {
+      try {
+        if (safeStorage.isEncryptionAvailable()) {
+          return { enc: 'safe', data: safeStorage.encryptString(String(plain)).toString('base64') };
+        }
+      } catch { /* fallback */ }
+      return { enc: 'b64', data: Buffer.from(String(plain), 'utf8').toString('base64') };
     }
-    return { enc: 'b64', data: Buffer.from(String(plain), 'utf8').toString('base64') };
   }
 
   function decrypt(obj) {
     if (!obj || !obj.data) return '';
     try {
+      if (obj.enc === 'aes' && obj.iv && obj.tag) return decryptLocal(obj);
       if (obj.enc === 'safe' && safeStorage.isEncryptionAvailable()) {
         return safeStorage.decryptString(Buffer.from(obj.data, 'base64'));
       }
@@ -25,8 +64,56 @@ function createVault(dataDir) {
     } catch { return ''; }
   }
 
+  function canTouchId() {
+    try {
+      return process.platform === 'darwin' && typeof systemPreferences?.canPromptTouchID === 'function' && systemPreferences.canPromptTouchID();
+    } catch { return false; }
+  }
+
+  function hashPin(pin, saltHex) {
+    const salt = saltHex || crypto.randomBytes(16).toString('hex');
+    const hash = crypto.scryptSync(String(pin), salt, 32).toString('hex');
+    return { salt, hash };
+  }
+
+  function verifyPin(pin, lockCfg) {
+    if (!lockCfg?.pinHash || !lockCfg?.pinSalt) return false;
+    try {
+      const { hash } = hashPin(pin, lockCfg.pinSalt);
+      const a = Buffer.from(hash, 'hex');
+      const b = Buffer.from(lockCfg.pinHash, 'hex');
+      return a.length === b.length && crypto.timingSafeEqual(a, b);
+    } catch { return false; }
+  }
+
   function loadRaw() {
-    try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return { items: [], never: [], addresses: [], cards: [], totps: [] }; }
+    let raw;
+    try { raw = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { raw = {}; }
+    if (!raw || typeof raw !== 'object') raw = {};
+    if (!raw.lock || typeof raw.lock !== 'object') {
+      raw.lock = { pinHash: '', pinSalt: '', touchIdEnabled: canTouchId() };
+    }
+    return {
+      items: Array.isArray(raw.items) ? raw.items : [],
+      never: Array.isArray(raw.never) ? raw.never : [],
+      addresses: Array.isArray(raw.addresses) ? raw.addresses : [],
+      cards: Array.isArray(raw.cards) ? raw.cards : [],
+      totps: Array.isArray(raw.totps) ? raw.totps : [],
+      lock: raw.lock,
+    };
+  }
+
+  function isProtected(raw = loadRaw()) {
+    return Boolean(raw.lock?.pinHash || (raw.lock?.touchIdEnabled && canTouchId()));
+  }
+
+  function isUnlocked(raw = loadRaw()) {
+    if (!isProtected(raw)) return true;
+    return Date.now() < unlockedUntil;
+  }
+
+  function markUnlocked() {
+    unlockedUntil = Date.now() + UNLOCK_TTL_MS;
   }
 
   function decodeBase32(str) {
@@ -100,14 +187,88 @@ function createVault(dataDir) {
   }
 
   return {
+    getLockStatus() {
+      const raw = loadRaw();
+      const touchAvail = canTouchId();
+      const hasPin = Boolean(raw.lock?.pinHash);
+      const touchIdEnabled = Boolean(raw.lock?.touchIdEnabled && touchAvail);
+      const protectedVault = hasPin || touchIdEnabled;
+      const unlocked = !protectedVault || Date.now() < unlockedUntil;
+      return {
+        hasPin,
+        touchIdAvailable: touchAvail,
+        touchIdEnabled,
+        protected: protectedVault,
+        unlocked,
+        locked: !unlocked,
+      };
+    },
+    setPin(newPin, currentPin = '') {
+      const p = String(newPin || '').trim();
+      if (p.length < 4 || p.length > 32) return { ok: false, error: 'PIN must be at least 4 characters or digits.' };
+      const raw = loadRaw();
+      if (raw.lock?.pinHash && !isUnlocked(raw) && !verifyPin(currentPin, raw.lock)) {
+        return { ok: false, error: 'Current PIN is incorrect.' };
+      }
+      const { salt, hash } = hashPin(p);
+      raw.lock = { ...(raw.lock || {}), pinSalt: salt, pinHash: hash };
+      saveRaw(raw);
+      markUnlocked();
+      return { ok: true, status: this.getLockStatus() };
+    },
+    removePin(currentPin = '') {
+      const raw = loadRaw();
+      if (raw.lock?.pinHash && !isUnlocked(raw) && !verifyPin(currentPin, raw.lock)) {
+        return { ok: false, error: 'Current PIN is incorrect.' };
+      }
+      raw.lock = { ...(raw.lock || {}), pinSalt: '', pinHash: '' };
+      saveRaw(raw);
+      return { ok: true, status: this.getLockStatus() };
+    },
+    setTouchId(enabled) {
+      const raw = loadRaw();
+      raw.lock = { ...(raw.lock || {}), touchIdEnabled: Boolean(enabled && canTouchId()) };
+      saveRaw(raw);
+      return { ok: true, status: this.getLockStatus() };
+    },
+    unlockWithPin(pin) {
+      const raw = loadRaw();
+      if (!raw.lock?.pinHash) {
+        markUnlocked();
+        return { ok: true, status: this.getLockStatus() };
+      }
+      if (!verifyPin(pin, raw.lock)) {
+        return { ok: false, error: 'Incorrect PIN. Try again.' };
+      }
+      markUnlocked();
+      return { ok: true, status: this.getLockStatus() };
+    },
+    async unlockWithTouchId() {
+      if (!canTouchId()) {
+        return { ok: false, error: 'Touch ID is not available on this device. Use your Custom PIN instead.' };
+      }
+      try {
+        await systemPreferences.promptTouchID('unlock and view your saved passwords in Fray');
+        markUnlocked();
+        return { ok: true, status: this.getLockStatus() };
+      } catch (err) {
+        return { ok: false, error: String(err?.message || 'Touch ID cancelled.') };
+      }
+    },
+    lock() {
+      unlockedUntil = 0;
+      return { ok: true, status: this.getLockStatus() };
+    },
     list() {
       const raw = loadRaw();
+      const open = isUnlocked(raw);
       return (raw.items || []).map((it) => ({
         id: it.id,
         host: it.host,
         url: it.url,
         username: it.username,
-        password: decrypt(it.password),
+        password: open ? decrypt(it.password) : '',
+        locked: !open,
         updated: it.updated,
       }));
     },
@@ -164,12 +325,15 @@ function createVault(dataDir) {
       return out;
     },
     audit() {
+      const raw = loadRaw();
+      const total = (raw.items || []).length;
+      if (!isUnlocked(raw)) return { total, weak: 0, reused: 0, locked: true };
       const items = this.list();
       const counts = {};
       items.forEach((it) => { counts[it.password] = (counts[it.password] || 0) + 1; });
       const weak = items.filter((it) => (it.password || '').length < 10).length;
       const reused = items.filter((it) => counts[it.password] > 1).length;
-      return { total: items.length, weak, reused };
+      return { total, weak, reused, locked: false };
     },
     importCsvText(csvText) {
       const rows = parseCsv(csvText).filter((r) => r.some((c) => c.trim()));
@@ -264,6 +428,7 @@ function createVault(dataDir) {
     },
     listCards() {
       const raw = loadRaw();
+      const open = isUnlocked(raw);
       return (raw.cards || []).map((c) => {
         const num = decrypt(c.number);
         const last4 = num.replace(/\D/g, '').slice(-4);
@@ -272,9 +437,10 @@ function createVault(dataDir) {
           label: c.label,
           holder: c.holder,
           last4,
-          number: num,
+          number: open ? num : '',
           exp: c.exp,
-          cvc: decrypt(c.cvc),
+          cvc: open ? decrypt(c.cvc) : '',
+          locked: !open,
           updated: c.updated,
         };
       });

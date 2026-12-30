@@ -372,6 +372,13 @@ if (location.protocol === 'flux:' || location.protocol === 'fray:') {
       ipcRenderer.on('ollama:progress', fn);
       return () => ipcRenderer.removeListener('ollama:progress', fn);
     },
+    vaultLockStatus: () => ipcRenderer.invoke('vault:lockStatus'),
+    vaultSetPin: (opts) => ipcRenderer.invoke('vault:setPin', opts),
+    vaultRemovePin: (cur) => ipcRenderer.invoke('vault:removePin', cur),
+    vaultSetTouchId: (on) => ipcRenderer.invoke('vault:setTouchId', on),
+    vaultUnlockPin: (pin) => ipcRenderer.invoke('vault:unlockPin', pin),
+    vaultUnlockTouchId: () => ipcRenderer.invoke('vault:unlockTouchId'),
+    vaultLock: () => ipcRenderer.invoke('vault:lock'),
     vaultAudit: () => ipcRenderer.invoke('vault:audit'),
     vaultList: () => ipcRenderer.invoke('vault:list'),
     vaultSave: (item) => ipcRenderer.invoke('vault:save', item),

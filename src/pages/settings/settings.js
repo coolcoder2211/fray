@@ -926,50 +926,266 @@
         ),
       );
     } else if (sec === 'passwords') {
-      const [items, audit, addrs, cards] = await Promise.all([
+      const [items, audit, addrs, cards, lockSt] = await Promise.all([
         api.vaultList().then((x) => x || []),
         api.vaultAudit().then((x) => x || { total: 0, weak: 0, reused: 0 }),
         api.vaultListAddresses ? api.vaultListAddresses().then((x) => x || []) : [],
         api.vaultListCards ? api.vaultListCards().then((x) => x || []) : [],
+        api.vaultLockStatus ? api.vaultLockStatus() : Promise.resolve({ hasPin: false, touchIdAvailable: false, touchIdEnabled: false, locked: false, unlocked: true }),
       ]);
       if (seq !== renderSeq) return;
-      const genBtn = h('button', 'btn primary', 'Generate Strong Password');
+
+      const pwStrength = (pw) => {
+        const s = String(pw || '');
+        let sc = 0;
+        if (s.length >= 8) sc++;
+        if (s.length >= 12) sc++;
+        if (/[A-Z]/.test(s) && /[a-z]/.test(s)) sc++;
+        if (/\d/.test(s)) sc++;
+        if (/[^A-Za-z0-9]/.test(s)) sc++;
+        if (sc >= 4) return { label: 'Strong', cls: 'strong' };
+        if (sc >= 2) return { label: 'Fair', cls: 'fair' };
+        return { label: 'Weak', cls: 'weak' };
+      };
+
+      const genBtn = h('button', 'btn', 'Generate Strong');
       genBtn.onclick = async () => {
         const pw = await api.vaultGenerate();
         navigator.clipboard.writeText(pw);
-        toast('Copied 20-character password to clipboard');
+        toast('Copied 20-character password');
       };
-      const csvBtn = h('button', 'btn', 'Import CSV (Chrome / Safari)');
+      const csvBtn = h('button', 'btn', 'Import CSV');
       csvBtn.onclick = async () => {
         const r = await api.vaultImportCsv?.();
-        toast(r?.count ? `Imported ${r.count} logins into Keychain` : 'No logins imported');
+        toast(r?.count ? `Imported ${r.count} logins into Fray Vault` : 'No logins imported');
         if (r?.count) render();
       };
-      const openVaultBtn = h('button', 'btn', 'Open Autofill Sidebar');
+      const openVaultBtn = h('button', 'btn', 'Open Sidebar');
       openVaultBtn.onclick = () => api.command('panel', 'passwords');
+
       const banner = h('div', 'stat-banner',
         h('div', 'stat-box', h('strong', '', String(audit.total)), h('small', '', 'Saved logins')),
-        h('div', 'stat-box', h('strong', '', String(addrs.length)), h('small', '', 'Saved addresses')),
-        h('div', 'stat-box', h('strong', '', String(cards.length)), h('small', '', 'Encrypted cards')),
+        h('div', 'stat-box', h('strong', '', String(addrs.length)), h('small', '', 'Addresses')),
+        h('div', 'stat-box', h('strong', '', String(cards.length)), h('small', '', 'Payment cards')),
       );
-      const listCard = h('div', 'card');
-      listCard.append(row('Vault Tools', `${audit.weak} weak · ${audit.reused} reused passwords detected.`, h('div', 'row-actions', genBtn, csvBtn, openVaultBtn)));
-      if (!items.length) {
-        listCard.append(row('No saved logins yet', 'Sign into any website or click Import CSV above to migrate from Chrome, Safari, Edge, or Bitwarden.', null));
-      } else {
-        for (const it of items) {
-          let shown = false;
-          const sub = h('small', '', `${it.username} · ••••••••••••`);
-          const copyBtn = h('button', 'btn', 'Copy');
-          copyBtn.onclick = () => { navigator.clipboard.writeText(it.password); toast('Password copied'); };
-          const revBtn = h('button', 'btn', 'Show');
-          revBtn.onclick = () => { shown = !shown; revBtn.textContent = shown ? 'Hide' : 'Show'; sub.textContent = `${it.username} · ${shown ? it.password : '••••••••••••'}`; };
-          const delBtn = h('button', 'btn danger', 'Delete');
-          delBtn.onclick = async () => { await api.vaultRemove(it.id); toast('Deleted login'); render(); };
-          listCard.append(h('div', 'row', h('div', 'row-info', h('strong', '', it.host), sub), h('div', 'row-actions', copyBtn, revBtn, delBtn)));
-        }
+
+      // Vault Security Card (Custom PIN + Touch ID settings)
+      const secCard = h('div', 'card');
+      const pinBox = h('div', 'row-actions');
+      const newPinIn = h('input', 'field');
+      newPinIn.type = 'password';
+      newPinIn.placeholder = lockSt?.hasPin ? 'New PIN (4+ chars)…' : 'Create PIN (4+ chars)…';
+      newPinIn.style.width = '176px';
+      const savePinBtn = h('button', 'btn primary', lockSt?.hasPin ? 'Update PIN' : 'Set Custom PIN');
+      savePinBtn.onclick = async () => {
+        const r = await api.vaultSetPin?.({ pin: newPinIn.value });
+        if (r?.ok) { toast('Custom Vault PIN saved & unlocked'); render(); }
+        else toast(r?.error || 'PIN must be at least 4 characters');
+      };
+      newPinIn.onkeydown = (e) => { if (e.key === 'Enter') savePinBtn.click(); };
+      pinBox.append(newPinIn, savePinBtn);
+      if (lockSt?.hasPin && !lockSt?.locked) {
+        const rmPinBtn = h('button', 'btn danger', 'Remove PIN');
+        rmPinBtn.onclick = async () => {
+          const r = await api.vaultRemovePin?.('');
+          if (r?.ok) { toast('Custom PIN removed'); render(); }
+        };
+        pinBox.append(rmPinBtn);
       }
-      main.append(head('Passwords & Autofill', 'Hardware-encrypted locally using macOS Keychain for logins, addresses, and payment cards.'), banner, listCard);
+      secCard.append(row(
+        'Custom Vault PIN',
+        lockSt?.hasPin ? 'Active — enter your PIN anytime to decrypt passwords in plain text.' : 'Set a custom PIN to lock and decrypt passwords with zero system prompts.',
+        pinBox,
+      ));
+      if (lockSt?.touchIdAvailable) {
+        secCard.append(row(
+          'Fingerprint Unlock (Touch ID)',
+          'Use your Mac Touch ID sensor to decrypt and view saved passwords instantly.',
+          toggle(!!lockSt.touchIdEnabled, async (v) => {
+            await api.vaultSetTouchId?.(v);
+            toast(v ? 'Touch ID unlock enabled' : 'Touch ID unlock disabled');
+            render();
+          }),
+        ));
+      }
+
+      // If LOCKED: sleek centered Unlock Gate
+      if (lockSt?.locked) {
+        const gate = h('div', 'pw-st-gate');
+        const gateActs = h('div', 'pw-st-gate-acts');
+        if (lockSt.touchIdAvailable && lockSt.touchIdEnabled) {
+          const tidBtn = h('button', 'btn primary pw-st-big', 'Unlock with Fingerprint (Touch ID)');
+          tidBtn.onclick = async () => {
+            const r = await api.vaultUnlockTouchId?.();
+            if (r?.ok) { toast('Vault unlocked — passwords decrypted'); render(); }
+            else if (r?.error) toast(r.error);
+          };
+          gateActs.append(tidBtn);
+        }
+        if (lockSt.hasPin) {
+          const pinRow = h('div', 'pw-st-pinrow');
+          const pinIn = h('input', 'field');
+          pinIn.type = 'password';
+          pinIn.placeholder = 'Enter your custom PIN…';
+          const unlockBtn = h('button', 'btn primary', 'Unlock');
+          const doUnlock = async () => {
+            const r = await api.vaultUnlockPin?.(pinIn.value);
+            if (r?.ok) { toast('Vault unlocked — passwords decrypted'); render(); }
+            else { toast(r?.error || 'Incorrect PIN'); pinIn.select(); }
+          };
+          unlockBtn.onclick = doUnlock;
+          pinIn.onkeydown = (e) => { if (e.key === 'Enter') doUnlock(); };
+          pinRow.append(pinIn, unlockBtn);
+          gateActs.append(pinRow);
+          setTimeout(() => pinIn.focus(), 40);
+        }
+        gate.append(
+          h('div', 'pw-st-lock-badge', 'Encrypted'),
+          h('h3', '', 'Unlock Your Password Vault'),
+          h('p', '', `${audit.total} saved ${audit.total === 1 ? 'login is' : 'logins are'} safely encrypted on disk. Tap Touch ID or enter your Custom PIN to decrypt them.`),
+          gateActs,
+        );
+        main.append(head('Passwords & Autofill', 'Encrypted at rest on disk — unlock with Fingerprint or Custom PIN to view & manage logins.'), gate, secCard);
+        return;
+      }
+
+      // UNLOCKED: Quick Add/Edit Form + Search & Filters + Modern 2-Column Login Cards
+      const formWrap = h('div', 'card pw-st-addcard');
+      formWrap.hidden = true;
+      let editingItem = null;
+      const fTitle = h('strong', '', 'Add New Login');
+      const fHost = h('input', 'field'); fHost.placeholder = 'Website (e.g. github.com)';
+      const fUser = h('input', 'field'); fUser.placeholder = 'Username or Email';
+      const fPass = h('input', 'field'); fPass.placeholder = 'Password';
+      const fGen = h('button', 'btn', 'Generate');
+      fGen.onclick = async () => { fPass.value = await api.vaultGenerate(); };
+      const fCancel = h('button', 'btn', 'Cancel');
+      fCancel.onclick = () => { formWrap.hidden = true; editingItem = null; };
+      const fSave = h('button', 'btn primary', 'Save Login');
+      fSave.onclick = async () => {
+        if (!fHost.value.trim() || !fUser.value.trim() || !fPass.value) return toast('Enter website, username, and password');
+        if (editingItem && (editingItem.host !== fHost.value.trim() || editingItem.username !== fUser.value.trim())) {
+          await api.vaultRemove(editingItem.id);
+        }
+        await api.vaultSave({ host: fHost.value.trim(), username: fUser.value.trim(), password: fPass.value });
+        toast(editingItem ? 'Login updated' : 'Login saved');
+        formWrap.hidden = true;
+        editingItem = null;
+        render();
+      };
+      fPass.onkeydown = (e) => { if (e.key === 'Enter') fSave.click(); };
+      formWrap.append(
+        h('div', 'pw-st-addhead', fTitle, h('div', 'row-actions', fGen, fCancel, fSave)),
+        h('div', 'pw-st-addgrid', fHost, fUser, fPass),
+      );
+      const openInlineEditor = (it = null) => {
+        editingItem = it;
+        fTitle.textContent = it ? `Edit ${it.host}` : 'Add New Login';
+        fSave.textContent = it ? 'Update Login' : 'Save Login';
+        fHost.value = it?.host || '';
+        fUser.value = it?.username || '';
+        fPass.value = it?.password || '';
+        formWrap.hidden = false;
+        (it ? fPass : fHost).focus();
+      };
+
+      const addBtn = h('button', 'btn primary', '+ Add Login');
+      addBtn.onclick = () => openInlineEditor(null);
+      const lockNowBtn = h('button', 'btn', 'Lock Vault');
+      lockNowBtn.onclick = async () => { await api.vaultLock?.(); toast('Vault locked & encrypted'); render(); };
+
+      const toolbar = h('div', 'pw-st-toolbar');
+      const searchIn = h('input', 'field pw-st-search');
+      searchIn.placeholder = 'Search websites or usernames…';
+      let filterMode = 'all';
+      const pwCounts = {};
+      items.forEach((it) => { pwCounts[it.password] = (pwCounts[it.password] || 0) + 1; });
+
+      const filterSeg = h('div', 'pw-st-filters');
+      const filterBtns = [
+        ['all', `All (${items.length})`],
+        ['weak', `Weak (${audit.weak || 0})`],
+        ['reused', `Reused (${audit.reused || 0})`],
+      ].map(([id, lbl]) => {
+        const b = h('button', `pw-st-fbtn${id === 'all' ? ' on' : ''}`, lbl);
+        b.onclick = () => {
+          filterMode = id;
+          filterBtns.forEach((x) => x.classList.toggle('on', x === b));
+          drawGrid();
+        };
+        filterSeg.append(b);
+        return b;
+      });
+      toolbar.append(
+        searchIn,
+        filterSeg,
+        h('div', 'row-actions', addBtn, csvBtn, genBtn, lockSt?.protected ? lockNowBtn : openVaultBtn),
+      );
+
+      const gridWrap = h('div', 'pw-st-grid');
+      const drawGrid = () => {
+        gridWrap.innerHTML = '';
+        const q = searchIn.value.trim().toLowerCase();
+        const filtered = items.filter((it) => {
+          if (q && !`${it.host} ${it.username}`.toLowerCase().includes(q)) return false;
+          if (filterMode === 'weak') return (it.password || '').length < 10;
+          if (filterMode === 'reused') return (pwCounts[it.password] || 0) > 1;
+          return true;
+        });
+        if (!filtered.length) {
+          gridWrap.append(h('div', 'pw-st-empty', q || filterMode !== 'all'
+            ? 'No logins match that filter.'
+            : 'No saved logins yet — click + Add Login above or import a Chrome/Safari CSV.'));
+          return;
+        }
+        for (const it of filtered) {
+          let masked = false;
+          const str = pwStrength(it.password);
+          const card = h('div', 'pw-st-card');
+          const fav = document.createElement('img');
+          fav.src = `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(it.host)}`;
+          fav.alt = '';
+          const userVal = h('span', 'pw-st-cval', it.username);
+          const userRow = h('button', 'pw-st-cpill', h('span', 'pw-st-clbl', 'User'), userVal, h('span', 'pw-st-copy', 'Copy'));
+          userRow.onclick = () => { navigator.clipboard.writeText(it.username); toast('Username copied'); };
+
+          const passVal = h('code', 'pw-st-cval mono', it.password);
+          const passCopy = h('button', 'pw-st-cpill', h('span', 'pw-st-clbl', 'Pass'), passVal, h('span', 'pw-st-copy', 'Copy'));
+          passCopy.onclick = () => { navigator.clipboard.writeText(it.password); toast('Password copied'); };
+
+          const hideBtn = h('button', 'btn', 'Hide');
+          hideBtn.onclick = () => {
+            masked = !masked;
+            hideBtn.textContent = masked ? 'Show' : 'Hide';
+            passVal.textContent = masked ? '•'.repeat(Math.min(16, Math.max(8, it.password.length))) : it.password;
+          };
+          const editBtn = h('button', 'btn', 'Edit');
+          editBtn.onclick = () => openInlineEditor(it);
+          const delBtn = h('button', 'btn danger', 'Delete');
+          delBtn.onclick = async () => { await api.vaultRemove(it.id); toast(`Deleted ${it.host}`); render(); };
+
+          card.append(
+            h('div', 'pw-st-ctop',
+              h('div', 'pw-st-fav', fav),
+              h('div', 'pw-st-cmeta', h('strong', '', it.host), h('span', `pw-st-tag ${str.cls}`, str.label)),
+            ),
+            h('div', 'pw-st-cfields', userRow, passCopy),
+            h('div', 'pw-st-cfoot', hideBtn, editBtn, delBtn),
+          );
+          gridWrap.append(card);
+        }
+      };
+      searchIn.oninput = drawGrid;
+      drawGrid();
+
+      main.append(
+        head('Passwords & Autofill', 'Unlocked & decrypted — click any username or password pill to copy instantly, or manage PIN & Touch ID below.'),
+        banner,
+        toolbar,
+        formWrap,
+        gridWrap,
+        secCard,
+      );
     } else if (sec === 'tabs') {
       main.append(
         head('Tabs & Memory', 'Automatic background tab sleeping, Picture-in-Picture, and Glance link previews.'),

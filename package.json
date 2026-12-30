@@ -11,7 +11,7 @@
     "icon": "electron scripts/make-icon.js",
     "dist": "electron-builder --mac --dir",
     "dist:dmg": "electron-builder --mac dmg",
-    "dist:win": "electron-builder --win nsis --x64",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
     "dist:win:dir": "electron-builder --win --x64 --dir",
     "dist:linux": "electron-builder --linux AppImage"
   },

@@ -586,40 +586,199 @@
       return;
     }
 
-    const items = (await F.native.vaultList()) || [];
-    const audit = await F.native.vaultAudit();
+    const [items, audit, lockSt] = await Promise.all([
+      F.native.vaultList().then((x) => x || []),
+      F.native.vaultAudit().then((x) => x || { total: 0, weak: 0, reused: 0 }),
+      F.native.vaultLockStatus ? F.native.vaultLockStatus() : Promise.resolve({ hasPin: false, touchIdAvailable: false, touchIdEnabled: false, locked: false, unlocked: true }),
+    ]);
+
+    const openSetPinModal = () => F.modal((box, close) => {
+      const curIn = lockSt?.hasPin && lockSt?.locked ? F.h('input', { type: 'password', placeholder: 'Current PIN' }) : null;
+      const pinIn = F.h('input', { type: 'password', placeholder: 'New custom PIN (4+ digits or chars)' });
+      const pinIn2 = F.h('input', { type: 'password', placeholder: 'Confirm custom PIN' });
+      const errEl = F.h('div', { style: { fontSize: '12px', color: '#ff453a', minHeight: '16px' } });
+      const save = async () => {
+        const p1 = pinIn.value.trim();
+        const p2 = pinIn2.value.trim();
+        if (p1.length < 4) { errEl.textContent = 'PIN must be at least 4 characters or digits.'; return; }
+        if (p1 !== p2) { errEl.textContent = 'PINs do not match.'; return; }
+        const r = await F.native.vaultSetPin?.({ pin: p1, currentPin: curIn?.value || '' });
+        if (!r?.ok) { errEl.textContent = r?.error || 'Could not save PIN.'; return; }
+        F.toast('Custom Vault PIN saved & unlocked', { icon: 'lock' });
+        close();
+        renderBody();
+      };
+      pinIn2.onkeydown = (e) => { if (e.key === 'Enter') save(); };
+      box.append(
+        F.h('h3', { text: lockSt?.hasPin ? 'Change Custom Vault PIN' : 'Set Custom Vault PIN' }),
+        F.h('p', { text: 'Enter this PIN (or use Touch ID fingerprint) anytime to decrypt and view your saved passwords in plain text.' }),
+        curIn || '',
+        pinIn,
+        pinIn2,
+        errEl,
+        F.h('div.m-acts', {},
+          lockSt?.hasPin ? F.h('button.btn', { text: 'Remove PIN', onclick: async () => {
+            const r = await F.native.vaultRemovePin?.(curIn?.value || '');
+            if (r?.ok) { F.toast('Custom PIN removed', { icon: 'lock' }); close(); renderBody(); }
+            else errEl.textContent = r?.error || 'Enter current PIN first.';
+          } }) : '',
+          F.h('button.btn', { text: 'Cancel', onclick: close }),
+          F.h('button.btn.primary', { text: 'Save PIN', onclick: save }),
+        ),
+      );
+      setTimeout(() => (curIn || pinIn).focus(), 30);
+    });
+
+    const curHost = F.hostname(F.activeTab()?.url);
+    const pwStrength = (pw) => {
+      const s = String(pw || '');
+      let sc = 0;
+      if (s.length >= 8) sc++;
+      if (s.length >= 12) sc++;
+      if (/[A-Z]/.test(s) && /[a-z]/.test(s)) sc++;
+      if (/\d/.test(s)) sc++;
+      if (/[^A-Za-z0-9]/.test(s)) sc++;
+      if (sc >= 4) return { label: 'Strong', cls: 'strong', pct: 100 };
+      if (sc >= 2) return { label: 'Fair', cls: 'fair', pct: 60 };
+      return { label: 'Weak', cls: 'weak', pct: 28 };
+    };
 
     const draw = () => {
       listEl.innerHTML = '';
-      if (audit && audit.total) {
-        const msg = (audit.weak || audit.reused)
-          ? `${audit.total} logins · ${audit.weak} weak · ${audit.reused} reused`
-          : `${audit.total} saved · Encrypted in macOS Keychain`;
-        listEl.append(F.h('div.sec-card', {}, F.h('div.sec-row', {}, F.h('small', { text: msg }))));
+
+      // 1) Centered Lock Gate when Vault is Locked (Touch ID + Custom PIN)
+      if (lockSt?.locked) {
+        const pinInput = F.h('input.pw-pin-in', {
+          type: 'password',
+          placeholder: 'Enter Custom PIN',
+        });
+        const errHint = F.h('div.pw-lock-err');
+        const doPinUnlock = async () => {
+          const r = await F.native.vaultUnlockPin?.(pinInput.value);
+          if (r?.ok) { F.toast('Vault unlocked — passwords decrypted', { icon: 'unlock' }); renderBody(); }
+          else { errHint.textContent = r?.error || 'Incorrect PIN'; pinInput.select(); pinInput.focus(); }
+        };
+        pinInput.onkeydown = (e) => { if (e.key === 'Enter') doPinUnlock(); else errHint.textContent = ''; };
+
+        listEl.append(
+          F.h('div.pw-lock-gate', {},
+            F.h('div.pw-lock-orb', { html: F.icon('lock') }),
+            F.h('h4', { text: 'Passwords Locked' }),
+            F.h('p', { text: `${items.length} saved ${items.length === 1 ? 'login' : 'logins'} encrypted on disk. Unlock with Fingerprint or your Custom PIN.` }),
+            lockSt.touchIdAvailable && lockSt.touchIdEnabled ? F.h('button.btn.primary.pw-touch-btn', {
+              html: `${F.icon('unlock')}<span>Unlock with Fingerprint (Touch ID)</span>`,
+              onclick: async () => {
+                const r = await F.native.vaultUnlockTouchId?.();
+                if (r?.ok) { F.toast('Unlocked with Touch ID', { icon: 'unlock' }); renderBody(); }
+                else if (r?.error) errHint.textContent = r.error;
+              },
+            }) : '',
+            lockSt.hasPin
+              ? F.h('div.pw-pin-row', {},
+                  pinInput,
+                  F.h('button.btn.primary', { text: 'Unlock', onclick: doPinUnlock }),
+                )
+              : F.h('button.btn.pw-pin-setup', { text: 'Set Custom PIN Instead', onclick: openSetPinModal }),
+            errHint,
+          ),
+        );
+        if (lockSt.hasPin) setTimeout(() => pinInput.focus(), 40);
+        return;
       }
+
+      // 2) Unlocked Compact Status Strip
+      const healthText = audit && audit.total
+        ? ((audit.weak || audit.reused) ? `${audit.total} logins · ${audit.weak} weak` : `${audit.total} logins decrypted`)
+        : 'Unlocked & ready';
+      listEl.append(
+        F.h('div.pw-status-bar', {},
+          F.h('span.pw-status-dot'),
+          F.h('span.pw-status-txt', { text: healthText }),
+          F.h('button.pw-chip-btn', { text: lockSt?.hasPin ? 'Change PIN' : 'Set PIN', onclick: openSetPinModal }),
+          lockSt?.protected ? F.h('button.pw-chip-btn.lock', {
+            html: `${F.icon('lock')}<span>Lock</span>`,
+            onclick: async () => { await F.native.vaultLock?.(); F.toast('Vault locked & encrypted', { icon: 'lock' }); renderBody(); },
+          }) : '',
+        ),
+      );
+
       const q = search.value.trim().toLowerCase();
-      const filtered = items.filter((it) => !q || (it.host + ' ' + it.username).toLowerCase().includes(q));
+      const filtered = items.filter((it) => !q || `${it.host} ${it.username}`.toLowerCase().includes(q));
       if (!filtered.length) {
         listEl.append(F.h('div.pv-empty', {},
           F.h('div.em-ic', { html: F.icon('key') }),
-          F.h('strong', { text: q ? 'No matching logins' : 'No saved passwords' }),
-          F.h('span', { text: q ? 'Try a different website or username.' : 'Sign into any site or import a Chrome CSV file above.' }),
+          F.h('strong', { text: q ? 'No matching logins' : 'No saved passwords yet' }),
+          F.h('span', { text: q ? 'Try another website or username.' : 'Sign into any site, click Add above, or import a Chrome CSV.' }),
+          !q ? F.h('button.btn.sm.primary', { text: '+ Add First Login', style: { marginTop: '6px' }, onclick: () => openAddLogin() }) : '',
         ));
         return;
       }
-      const curHost = F.hostname(F.activeTab()?.url);
-      for (const it of filtered) {
-        let revealed = false;
-        const pwSpan = F.h('div.r-sub', { text: `${it.username} · ••••••••` });
-        const row = F.h('div.row', {},
-          F.h('div.r-ic', {}, F.favEl(it.url, `https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(it.host)}`)),
-          F.h('div.r-main', {}, F.h('div.r-title', { text: it.host }), pwSpan),
-          curHost === it.host ? F.h('button.btn.sm', { text: 'Fill', onclick: () => F.autofillCred(F.activeTab(), it) }) : '',
-          F.h('button.ib.xs.r-act', { html: F.icon('copy'), dataset: { tip: 'Copy password' }, onclick: () => { navigator.clipboard.writeText(it.password); F.toast('Password copied', { icon: 'key' }); } }),
-          F.h('button.ib.xs.r-act', { html: F.icon('lock'), dataset: { tip: 'Reveal / hide' }, onclick: () => { revealed = !revealed; pwSpan.textContent = revealed ? `${it.username} · ${it.password}` : `${it.username} · ••••••••`; } }),
-          F.h('button.ib.xs.r-act', { html: F.icon('trash'), dataset: { tip: 'Delete' }, onclick: async () => { await F.native.vaultRemove(it.id); renderBody(); } }),
+
+      const matching = curHost ? filtered.filter((it) => it.host === curHost) : [];
+      const others = curHost ? filtered.filter((it) => it.host !== curHost) : filtered;
+
+      const buildCard = (it, isMatch) => {
+        let masked = false;
+        const str = pwStrength(it.password);
+        const pwValEl = F.h('code.pw-secret-val', { text: it.password });
+        const toggleMask = () => {
+          masked = !masked;
+          pwValEl.textContent = masked ? '•'.repeat(Math.min(16, Math.max(8, it.password.length))) : it.password;
+        };
+
+        return F.h(`div.pw-card${isMatch ? '.match' : ''}`, {},
+          F.h('div.pw-card-top', {},
+            F.h('div.pw-fav', {}, F.favEl(it.url, `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(it.host)}`)),
+            F.h('div.pw-card-meta', {},
+              F.h('button.pw-site-btn', {
+                text: it.host,
+                dataset: { tip: `Open ${it.host}` },
+                onclick: () => F.createTab(it.url || `https://${it.host}`),
+              }),
+              F.h('span', { className: `pw-str-tag ${str.cls}`, text: str.label }),
+            ),
+            isMatch ? F.h('button.btn.xs.primary', { text: 'Autofill', onclick: () => F.autofillCred(F.activeTab(), it) }) : '',
+          ),
+          F.h('div.pw-cred-rows', {},
+            F.h('button.pw-cred-pill', {
+              dataset: { tip: 'Click to copy username' },
+              onclick: () => { navigator.clipboard.writeText(it.username); F.toast('Username copied', { icon: 'copy' }); },
+            },
+              F.h('span.pw-cred-lbl', { text: 'User' }),
+              F.h('span.pw-cred-val', { text: it.username }),
+              F.h('span.pw-cred-ic', { html: F.icon('copy') }),
+            ),
+            F.h('div.pw-cred-pill.pw-pass-pill', {},
+              F.h('button.pw-pass-copy', {
+                dataset: { tip: 'Click to copy password' },
+                onclick: () => { navigator.clipboard.writeText(it.password); F.toast('Password copied', { icon: 'key' }); },
+              },
+                F.h('span.pw-cred-lbl', { text: 'Pass' }),
+                pwValEl,
+                F.h('span.pw-cred-ic', { html: F.icon('copy') }),
+              ),
+              F.h('button.ib.xs', {
+                html: F.icon('eye'),
+                dataset: { tip: 'Hide / Show' },
+                onclick: toggleMask,
+              }),
+            ),
+          ),
+          F.h('div.pw-card-foot', {},
+            F.h('button.pw-foot-btn', { text: 'Edit', onclick: () => openAddLogin(it) }),
+            F.h('button.pw-foot-btn', { text: 'Open Site', onclick: () => F.createTab(it.url || `https://${it.host}`) }),
+            F.h('button.pw-foot-btn.danger', { text: 'Delete', onclick: async () => { await F.native.vaultRemove(it.id); F.toast(`Deleted ${it.host}`, { icon: 'trash' }); renderBody(); } }),
+          ),
         );
-        listEl.append(row);
+      };
+
+      if (matching.length) {
+        listEl.append(F.h('div.pw-sec-lbl', { text: `For ${curHost}` }));
+        matching.forEach((it) => listEl.append(buildCard(it, true)));
+      }
+      if (others.length) {
+        if (matching.length) listEl.append(F.h('div.pw-sec-lbl', { text: `All Saved (${others.length})` }));
+        others.forEach((it) => listEl.append(buildCard(it, false)));
       }
     };
     search.oninput = draw;
@@ -711,29 +870,57 @@
     });
   }
 
-  function openAddLogin() {
+  function openAddLogin(existing = null) {
     F.modal((box, close) => {
       const active = F.activeTab();
-      const hostIn = F.h('input', { type: 'text', value: F.hostname(active?.url) || '', placeholder: 'example.com' });
-      const userIn = F.h('input', { type: 'text', placeholder: 'you@example.com' });
-      const pwIn = F.h('input', { type: 'text', placeholder: 'Password' });
-      const genBtn = F.h('button.btn.sm', { text: 'Generate strong password', style: { marginTop: '8px' }, onclick: async () => { pwIn.value = await F.native.vaultGenerate(); } });
+      const hostIn = F.h('input', { type: 'text', value: existing?.host || F.hostname(active?.url) || '', placeholder: 'example.com' });
+      const userIn = F.h('input', { type: 'text', value: existing?.username || '', placeholder: 'you@example.com' });
+      const pwIn = F.h('input', { type: 'text', value: existing?.password || '', placeholder: 'Password' });
+      const meterFill = F.h('i');
+      const meterLbl = F.h('span');
+      const updateMeter = () => {
+        const s = pwIn.value;
+        let sc = 0;
+        if (s.length >= 8) sc++;
+        if (s.length >= 12) sc++;
+        if (/[A-Z]/.test(s) && /[a-z]/.test(s)) sc++;
+        if (/\d/.test(s)) sc++;
+        if (/[^A-Za-z0-9]/.test(s)) sc++;
+        const stateCls = !s ? '' : sc >= 4 ? 'strong' : sc >= 2 ? 'fair' : 'weak';
+        meterFill.className = stateCls;
+        meterFill.style.width = !s ? '0%' : sc >= 4 ? '100%' : sc >= 2 ? '60%' : '28%';
+        meterLbl.textContent = !s ? 'Enter or generate a password' : sc >= 4 ? 'Strong password' : sc >= 2 ? 'Fair — add symbols or length' : 'Weak password';
+      };
+      pwIn.oninput = updateMeter;
+      updateMeter();
+
+      const genBtn = F.h('button.btn.sm', {
+        text: 'Generate',
+        onclick: async () => { pwIn.value = await F.native.vaultGenerate(); updateMeter(); },
+      });
       const save = async () => {
-        if (!hostIn.value.trim() || !userIn.value.trim() || !pwIn.value) return;
+        if (!hostIn.value.trim() || !userIn.value.trim() || !pwIn.value) return F.toast('Fill in website, username, and password', { icon: 'key' });
+        if (existing && (existing.host !== hostIn.value.trim() || existing.username !== userIn.value.trim())) {
+          await F.native.vaultRemove(existing.id);
+        }
         await F.native.vaultSave({ host: hostIn.value.trim(), username: userIn.value.trim(), password: pwIn.value });
         F.checkAutofill(active);
         close(true);
         if (state.open && state.active === 'passwords') renderBody();
-        F.toast('Login saved securely', { icon: 'key' });
+        F.toast(existing ? 'Login updated' : 'Login saved securely', { icon: 'key' });
       };
+      pwIn.onkeydown = (e) => { if (e.key === 'Enter') save(); };
       box.append(
-        F.h('h3', { text: 'Save New Login' }),
-        F.h('p.sub', { text: 'Encrypted locally using macOS Keychain.' }),
+        F.h('h3', { text: existing ? `Edit ${existing.host}` : 'Save New Login' }),
+        F.h('p.sub', { text: 'Encrypted at rest on disk — unlocked anytime with your PIN or Fingerprint.' }),
         F.h('label', { text: 'Website' }), hostIn,
         F.h('label', { text: 'Username or Email' }), userIn,
-        F.h('label', { text: 'Password' }), pwIn, genBtn,
-        F.h('div.modal-actions', {}, F.h('button.btn', { text: 'Cancel', onclick: () => close(null) }), F.h('button.btn.primary', { text: 'Save', onclick: save })),
+        F.h('label', { text: 'Password' }),
+        F.h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, pwIn, genBtn),
+        F.h('div.pw-meter-wrap', {}, F.h('div.pw-meter-bar', {}, meterFill), meterLbl),
+        F.h('div.modal-actions', {}, F.h('button.btn', { text: 'Cancel', onclick: () => close(null) }), F.h('button.btn.primary', { text: existing ? 'Update' : 'Save', onclick: save })),
       );
+      setTimeout(() => (existing ? pwIn : (hostIn.value ? userIn : hostIn)).focus(), 30);
     });
   }
 

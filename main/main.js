@@ -326,11 +326,34 @@ function configureSession(ses) {
     '_hsenc', '_hsmi', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
   ]);
 
-  ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, cb) => {
+  const HTTP_URLS = { urls: ['http://*/*', 'https://*/*'] };
+
+  // Update an HTTP header in-place preserving its exact existing key casing.
+  // In Electron 39 / Chromium's TrustedHeaderClient (WebRequest), deleting a header key
+  // under one casing (e.g. "Sec-CH-UA") and re-inserting it under another casing ("sec-ch-ua")
+  // puts it in BOTH removed_headers and modified_headers; Chromium applies RemoveHeader
+  // case-insensitively and then hits CHECK(GetHeader(key).has_value()) -> SIGTRAP crash.
+  const setHeaderPreserveCase = (headers, canonicalName, value) => {
+    if (typeof value !== 'string') return;
+    const clean = value.replace(/[\r\n]+/g, ' ').trim();
+    if (!clean) return;
+    const target = canonicalName.toLowerCase();
+    let matched = false;
+    for (const k of Object.keys(headers)) {
+      if (k.toLowerCase() === target) {
+        headers[k] = clean;
+        matched = true;
+      }
+    }
+    if (!matched) headers[canonicalName] = clean;
+  };
+
+  ses.webRequest.onBeforeRequest(HTTP_URLS, (details, cb) => {
     const s = settings(wcProfileId(details.webContents));
     try {
       const u = new URL(details.url);
-      const pageUrl = details.webContents?.getURL() || '';
+      const wc = details.webContents && !details.webContents.isDestroyed() ? details.webContents : null;
+      const pageUrl = wc ? wc.getURL() : '';
       let pageHost = '';
       try { pageHost = new URL(pageUrl).hostname.replace(/^www\./, ''); } catch { /* */ }
 
@@ -393,51 +416,58 @@ function configureSession(ses) {
     cb({});
   });
 
-  ses.webRequest.onBeforeSendHeaders({ urls: ['<all_urls>'] }, (details, cb) => {
-    const h = details.requestHeaders;
-    let reqHost = '';
-    try { reqHost = new URL(details.url).hostname; } catch { /* ignore */ }
-    let pageHost = '';
-    try { pageHost = new URL(details.webContents?.getURL() || '').hostname; } catch { /* ignore */ }
+  ses.webRequest.onBeforeSendHeaders(HTTP_URLS, (details, cb) => {
+    try {
+      const h = details.requestHeaders || {};
+      let reqHost = '';
+      try { reqHost = new URL(details.url).hostname; } catch { /* ignore */ }
+      let pageHost = '';
+      try {
+        const wc = details.webContents && !details.webContents.isDestroyed() ? details.webContents : null;
+        if (wc) pageHost = new URL(wc.getURL() || '').hostname;
+      } catch { /* ignore */ }
 
-    const scheme = resolveWebTheme(wcProfileId(details.webContents));
+      const scheme = resolveWebTheme(wcProfileId(details.webContents)) === 'light' ? 'light' : 'dark';
 
-    // Use clean Firefox UA without Chromium Client Hints on Google Sign-In so Google never rejects Electron
-    if (isGoogleAuthHost(reqHost) || isGoogleAuthHost(pageHost)) {
-      for (const k of Object.keys(h)) {
-        const lk = k.toLowerCase();
-        if (lk.startsWith('sec-ch-ua') || lk === 'sec-ch-prefers-color-scheme' || lk === 'sec-gpc' || lk === 'dnt' || lk === 'user-agent') delete h[k];
+      // Use clean Firefox UA without Chromium Client Hints on Google Sign-In so Google never rejects Electron.
+      // Only delete headers we do NOT re-add; update kept headers in place preserving key casing.
+      if (isGoogleAuthHost(reqHost) || isGoogleAuthHost(pageHost)) {
+        for (const k of Object.keys(h)) {
+          const lk = k.toLowerCase();
+          if (lk.startsWith('sec-ch-ua') || lk === 'sec-gpc' || lk === 'dnt') delete h[k];
+        }
+        setHeaderPreserveCase(h, 'User-Agent', FIREFOX_UA);
+        setHeaderPreserveCase(h, 'Sec-CH-Prefers-Color-Scheme', scheme);
+        return cb({ requestHeaders: h });
       }
-      h['User-Agent'] = FIREFOX_UA;
-      h['Sec-CH-Prefers-Color-Scheme'] = scheme;
-      return cb({ requestHeaders: h });
-    }
 
-    const curPriv = settings(wcProfileId(details.webContents)).privacy || {};
-    if (curPriv.gpc) { h['Sec-GPC'] = '1'; h['DNT'] = '1'; }
-    // Cross-origin Referrer trimming: only send origin, never private paths/queries across domains
-    if (curPriv.trimReferrer !== false) {
-      const refKey = Object.keys(h).find((k) => k.toLowerCase() === 'referer');
-      if (refKey && h[refKey]) {
-        try {
-          const refU = new URL(h[refKey]);
-          const dstU = new URL(details.url);
-          if (refU.origin !== dstU.origin && /^https?:$/.test(refU.protocol)) {
-            h[refKey] = `${refU.origin}/`;
-          }
-        } catch { /* ignore */ }
+      const curPriv = settings(wcProfileId(details.webContents)).privacy || {};
+      if (curPriv.gpc) {
+        setHeaderPreserveCase(h, 'Sec-GPC', '1');
+        setHeaderPreserveCase(h, 'DNT', '1');
       }
+      // Cross-origin Referrer trimming: only send origin, never private paths/queries across domains
+      if (curPriv.trimReferrer !== false) {
+        const refKey = Object.keys(h).find((k) => k.toLowerCase() === 'referer');
+        if (refKey && h[refKey]) {
+          try {
+            const refU = new URL(h[refKey]);
+            const dstU = new URL(details.url);
+            if (refU.origin !== dstU.origin && /^https?:$/.test(refU.protocol)) {
+              h[refKey] = `${refU.origin}/`;
+            }
+          } catch { /* ignore */ }
+        }
+      }
+      setHeaderPreserveCase(h, 'sec-ch-ua', `"Chromium";v="${CHROME_MAJOR}", "Google Chrome";v="${CHROME_MAJOR}", "Not_A Brand";v="24"`);
+      setHeaderPreserveCase(h, 'sec-ch-ua-full-version-list', `"Chromium";v="${CHROME}", "Google Chrome";v="${CHROME}", "Not_A Brand";v="24.0.0.0"`);
+      setHeaderPreserveCase(h, 'sec-ch-ua-mobile', '?0');
+      setHeaderPreserveCase(h, 'sec-ch-ua-platform', IS_MAC ? '"macOS"' : process.platform === 'win32' ? '"Windows"' : '"Linux"');
+      setHeaderPreserveCase(h, 'Sec-CH-Prefers-Color-Scheme', scheme);
+      cb({ requestHeaders: h });
+    } catch {
+      cb({});
     }
-    for (const k of Object.keys(h)) {
-      const lk = k.toLowerCase();
-      if (lk === 'sec-ch-ua' || lk === 'sec-ch-ua-full-version-list' || lk === 'sec-ch-prefers-color-scheme') delete h[k];
-    }
-    h['sec-ch-ua'] = `"Chromium";v="${CHROME_MAJOR}", "Google Chrome";v="${CHROME_MAJOR}", "Not_A Brand";v="24"`;
-    h['sec-ch-ua-full-version-list'] = `"Chromium";v="${CHROME}", "Google Chrome";v="${CHROME}", "Not_A Brand";v="24.0.0.0"`;
-    h['sec-ch-ua-mobile'] = '?0';
-    h['sec-ch-ua-platform'] = IS_MAC ? '"macOS"' : process.platform === 'win32' ? '"Windows"' : '"Linux"';
-    h['Sec-CH-Prefers-Color-Scheme'] = scheme;
-    cb({ requestHeaders: h });
   });
 
   ses.setPermissionRequestHandler((wc, permission, callback, details) => {
@@ -732,9 +762,70 @@ function createWindow({ isPrivate = false, isGuest = false, profileId = 'default
               backTip: document.querySelector('#btn-back')?.dataset?.tip || '',
             };
           })()`);
-          const ok = probe.hasF && probe.tabsCount >= 1 && probe.hasWali && probe.hasDownloadsBtn && errors.length === 0
+          // Verify WebRequest header mutation never triggers Chromium TrustedHeaderClient SIGTRAP
+          // when mixed-casing headers (Sec-CH-UA, sec-ch-prefers-color-scheme, User-Agent, Referer) are sent.
+          let webRequestOk = false;
+          try {
+            const http = require('http');
+            let navHits = 0;
+            const srv = http.createServer((req, res) => {
+              if (req.url === '/page') {
+                navHits += 1;
+                res.writeHead(200, {
+                  'Content-Type': 'text/html',
+                  'ETag': '"fray-smoke-page"',
+                  'Accept-CH': 'Sec-CH-UA, Sec-CH-UA-Full-Version-List, Sec-CH-Prefers-Color-Scheme',
+                });
+                res.end('<!doctype html><title>Fray Smoke</title><script>fetch("/echo").catch(()=>{})</script>');
+                return;
+              }
+              res.writeHead(200, {
+                'Content-Type': 'application/json',
+                'ETag': '"fray-smoke-1"',
+                'Accept-CH': 'Sec-CH-UA, Sec-CH-UA-Full-Version-List, Sec-CH-Prefers-Color-Scheme',
+              });
+              res.end(JSON.stringify(req.headers));
+            });
+            await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+            const port = srv.address().port;
+            const testSes = session.fromPartition(PARTITION);
+            const r1 = await testSes.fetch(`http://127.0.0.1:${port}/echo`, {
+              headers: {
+                'Sec-CH-UA': '"Not_A Brand";v="99"',
+                'Sec-CH-UA-Full-Version-List': '"Not_A Brand";v="99.0"',
+                'sec-ch-prefers-color-scheme': 'dark',
+                'user-agent': 'FraySmokeTest/1.0',
+              },
+            });
+            const h1 = await r1.json();
+            const r2 = await testSes.fetch(`http://127.0.0.1:${port}/echo`, {
+              headers: {
+                'If-None-Match': '"fray-smoke-1"',
+                'SEC-CH-UA': '"Old";v="1"',
+                'SEC-CH-PREFERS-COLOR-SCHEME': 'light',
+              },
+            });
+            const h2 = await r2.json();
+            // Also exercise real renderer navigation + reload through ProxyingURLLoaderFactory / TrustedHeaderClient
+            const probeWin = new BrowserWindow({
+              show: false, width: 320, height: 240,
+              webPreferences: { partition: PARTITION, sandbox: true, contextIsolation: true },
+            });
+            await probeWin.loadURL(`http://127.0.0.1:${port}/page`, {
+              httpReferrer: `http://localhost:${port}/private/path?secret=1`,
+            });
+            await probeWin.loadURL(`http://127.0.0.1:${port}/page`);
+            probeWin.destroy();
+            srv.close();
+            webRequestOk = r1.ok && r2.ok && navHits >= 2
+              && Boolean(h1['sec-ch-ua']) && Boolean(h2['sec-ch-ua']);
+          } catch (wrErr) {
+            errors.push(`webRequest: ${wrErr?.message || wrErr}`);
+          }
+          const fatalErrors = errors.filter((e) => !/violates the following Content Security Policy/i.test(e));
+          const ok = probe.hasF && probe.tabsCount >= 1 && probe.hasWali && probe.hasDownloadsBtn && webRequestOk && fatalErrors.length === 0
             && (!IS_WIN || (probe.isWin && probe.bodyWin && probe.fmtSample === 'Ctrl+Shift+T' && !probe.backTip.includes('⌘')));
-          console.log(`${ok ? 'SMOKE_TEST_PASS' : 'SMOKE_TEST_FAIL'} ${JSON.stringify({ platform: process.platform, arch: process.arch, probe, errors })}`);
+          console.log(`${ok ? 'SMOKE_TEST_PASS' : 'SMOKE_TEST_FAIL'} ${JSON.stringify({ platform: process.platform, arch: process.arch, webRequestOk, probe, errors: fatalErrors })}`);
           app.exit(ok ? 0 : 1);
         } catch (err) {
           console.error('SMOKE_TEST_FAIL', err?.message || err);
@@ -1722,6 +1813,13 @@ function registerIpc() {
   });
 
   // ── Password & Autofill Vault IPC (shell & flux:// settings only) ──
+  ipcMain.handle('vault:lockStatus', (e) => (isShell(e) || isFluxPage(e) ? vault.getLockStatus() : null));
+  ipcMain.handle('vault:setPin', (e, { pin, currentPin } = {}) => (isShell(e) || isFluxPage(e) ? vault.setPin(pin, currentPin) : { ok: false }));
+  ipcMain.handle('vault:removePin', (e, currentPin = '') => (isShell(e) || isFluxPage(e) ? vault.removePin(currentPin) : { ok: false }));
+  ipcMain.handle('vault:setTouchId', (e, enabled) => (isShell(e) || isFluxPage(e) ? vault.setTouchId(enabled) : { ok: false }));
+  ipcMain.handle('vault:unlockPin', (e, pin) => (isShell(e) || isFluxPage(e) ? vault.unlockWithPin(pin) : { ok: false }));
+  ipcMain.handle('vault:unlockTouchId', (e) => (isShell(e) || isFluxPage(e) ? vault.unlockWithTouchId() : { ok: false }));
+  ipcMain.handle('vault:lock', (e) => (isShell(e) || isFluxPage(e) ? vault.lock() : { ok: false }));
   ipcMain.handle('vault:list', (e) => (isShell(e) || isFluxPage(e) ? vault.list() : []));
   ipcMain.handle('vault:forHost', (e, url) => (isShell(e) ? vault.forHost(url) : []));
   ipcMain.handle('vault:isNever', (e, url) => (isShell(e) ? vault.isNever(url) : false));
