@@ -109,6 +109,11 @@
     { title: 'Toggle Glass Effects', hint: 'Look', icon: 'sparkles', run: () => F.patchSettings({ glass: !F.settings.glass }) },
     { title: 'Toggle Sidebar Side (Left / Right)', hint: 'Layout', icon: 'sidebar', run: () => F.patchSettings({ sidebarRight: !F.settings.sidebarRight }) },
     { title: 'Switch Tab Layout (Vertical / Horizontal)', hint: 'Layout', icon: 'rows', run: () => F.runCommand('toggle-tab-layout') },
+    { title: 'Morph Browser into Google Chrome', hint: 'Browser Look', icon: 'wand', run: () => F.applyBrowserMorph?.('chrome') },
+    { title: 'Morph Browser into Opera (GX Rail)', hint: 'Browser Look', icon: 'wand', run: () => F.applyBrowserMorph?.('opera') },
+    { title: 'Morph Browser into Microsoft Edge', hint: 'Browser Look', icon: 'wand', run: () => F.applyBrowserMorph?.('edge') },
+    { title: 'Morph Browser into Apple Safari', hint: 'Browser Look', icon: 'wand', run: () => F.applyBrowserMorph?.('safari') },
+    { title: 'Morph Browser back to Fray (Default)', hint: 'Browser Look', icon: 'sidebar', run: () => F.applyBrowserMorph?.('fray') },
     { title: 'Replay Welcome Introduction', hint: 'Tour', icon: 'home', run: () => F.openOnboarding?.() },
     { title: 'Reset Settings to Default', hint: 'Reset', icon: 'refresh', run: async () => {
       const fresh = await F.native.resetSettings?.();

@@ -1717,3 +1717,22 @@ body.layout-focus .bento {
 .w-yr-top strong { color: var(--fg); font-weight: 640; }
 .w-yr-bar { height: 6px; border-radius: 99px; background: var(--control); overflow: hidden; border: 1px solid var(--line); }
 .w-yr-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2, #64d2ff)); }
+
+/* ── Subtle Browser Style Switcher (bottom of Homescreen Studio) ── */
+.hm-morph-pills {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
+  padding: 3px; border-radius: 9px;
+  background: var(--bg-2); border: 1px solid var(--line);
+}
+.hm-morph-pill {
+  height: 26px; padding: 0 2px; border-radius: 6.5px;
+  font-size: 10.8px; font-weight: 520; color: var(--fg-faint);
+  background: transparent; border: 0;
+  transition: color .14s, background .14s;
+}
+.hm-morph-pill:hover { color: var(--fg-dim); background: var(--control); }
+.hm-morph-pill.on {
+  color: var(--fg); font-weight: 600;
+  background: var(--control-hover);
+  box-shadow: inset 0 0 0 1px var(--line);
+}

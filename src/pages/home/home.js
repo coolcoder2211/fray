@@ -1740,6 +1740,30 @@
       });
     };
 
+    // Browser Style (subtle 1-click switcher at the bottom of Presets & Tab Bar tabs)
+    const activeMorph = (S.tabLayout === 'horizontal' && S.studio?.browserMorph) ? S.studio.browserMorph : 'fray';
+    const BROWSER_STYLES = [
+      { id: 'fray', name: 'Fray', short: 'Fray' },
+      { id: 'chrome', name: 'Google Chrome', short: 'Chrome' },
+      { id: 'opera', name: 'Opera', short: 'Opera' },
+      { id: 'edge', name: 'Microsoft Edge', short: 'Edge' },
+      { id: 'safari', name: 'Apple Safari', short: 'Safari' },
+    ];
+    for (const sel of ['#morph-grid', '#tb-morph-row']) {
+      const wrap = $(sel);
+      if (!wrap) continue;
+      wrap.innerHTML = '';
+      BROWSER_STYLES.forEach((m) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hm-morph-pill' + (activeMorph === m.id ? ' on' : '');
+        b.textContent = m.short;
+        b.title = m.name;
+        b.onclick = () => api.command('morph', m.id);
+        wrap.append(b);
+      });
+    }
+
     // 1) Presets Tab
     const pGrid = $('#preset-grid');
     if (pGrid) {

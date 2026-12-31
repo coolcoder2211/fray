@@ -429,13 +429,11 @@ function configureSession(ses) {
 
       const scheme = resolveWebTheme(wcProfileId(details.webContents)) === 'light' ? 'light' : 'dark';
 
-      // Use clean Firefox UA without Chromium Client Hints on Google Sign-In so Google never rejects Electron.
-      // Only delete headers we do NOT re-add; update kept headers in place preserving key casing.
+      // On Google Sign-In hosts, switch User-Agent cleanly in-place WITHOUT deleting any keys
+      // from details.requestHeaders. In Electron 39's ProxyingURLLoaderFactory (TrustedHeaderClient),
+      // deleting a header that was added/modified on a prior redirect hop (e.g. google.com -> accounts.google.com)
+      // leaves that key in modified_headers after RemoveHeader deletes it, tripping CHECK(GetHeader(key)) -> SIGTRAP.
       if (isGoogleAuthHost(reqHost) || isGoogleAuthHost(pageHost)) {
-        for (const k of Object.keys(h)) {
-          const lk = k.toLowerCase();
-          if (lk.startsWith('sec-ch-ua') || lk === 'sec-gpc' || lk === 'dnt') delete h[k];
-        }
         setHeaderPreserveCase(h, 'User-Agent', FIREFOX_UA);
         setHeaderPreserveCase(h, 'Sec-CH-Prefers-Color-Scheme', scheme);
         return cb({ requestHeaders: h });
@@ -444,7 +442,6 @@ function configureSession(ses) {
       const curPriv = settings(wcProfileId(details.webContents)).privacy || {};
       if (curPriv.gpc) {
         setHeaderPreserveCase(h, 'Sec-GPC', '1');
-        setHeaderPreserveCase(h, 'DNT', '1');
       }
       // Cross-origin Referrer trimming: only send origin, never private paths/queries across domains
       if (curPriv.trimReferrer !== false) {
@@ -769,6 +766,11 @@ function createWindow({ isPrivate = false, isGuest = false, profileId = 'default
             const http = require('http');
             let navHits = 0;
             const srv = http.createServer((req, res) => {
+              if (req.url === '/redir') {
+                res.writeHead(302, { Location: '/page' });
+                res.end();
+                return;
+              }
               if (req.url === '/page') {
                 navHits += 1;
                 res.writeHead(200, {
@@ -811,7 +813,7 @@ function createWindow({ isPrivate = false, isGuest = false, profileId = 'default
               show: false, width: 320, height: 240,
               webPreferences: { partition: PARTITION, sandbox: true, contextIsolation: true },
             });
-            await probeWin.loadURL(`http://127.0.0.1:${port}/page`, {
+            await probeWin.loadURL(`http://127.0.0.1:${port}/redir`, {
               httpReferrer: `http://localhost:${port}/private/path?secret=1`,
             });
             await probeWin.loadURL(`http://127.0.0.1:${port}/page`);

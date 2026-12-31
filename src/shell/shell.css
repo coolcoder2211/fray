@@ -3747,3 +3747,381 @@ body.tabs-horiz #btn-add-group-inline { display: none; }
 .pw-meter-bar i.strong { background: #22c55e; }
 .pw-meter-bar i.fair { background: #f59e0b; }
 .pw-meter-bar i.weak { background: #ff453a; }
+
+/* ═══════════════════════ BROWSER MORPH — 1-CLICK LOOK LIKE ANY BROWSER ═══════════════════════ */
+
+/* ── Fray Studio Side Panel Browser Morph Cards ── */
+.morph-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 12px;
+}
+.morph-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 9px 10px;
+  border-radius: 11px; text-align: left;
+  background: var(--control); border: 1.5px solid var(--line);
+  transition: transform .16s var(--spring), border-color .15s, background .15s, box-shadow .15s;
+}
+.morph-card:hover { transform: translateY(-1px); background: var(--control-hover); border-color: color-mix(in srgb, var(--m-accent, var(--accent)) 65%, transparent); }
+.morph-card.sel {
+  border-color: var(--m-accent, var(--accent));
+  background: color-mix(in srgb, var(--m-accent, var(--accent)) 13%, var(--control));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-accent, var(--accent)) 22%, transparent);
+}
+.morph-card-top { display: flex; align-items: center; gap: 7px; }
+.morph-card-ic {
+  width: 26px; height: 26px; border-radius: 8px; flex: none;
+  display: grid; place-items: center; color: #fff;
+  background: var(--m-swatch, var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28);
+}
+.morph-card-ic svg { width: 14px; height: 14px; }
+.morph-card-title { min-width: 0; flex: 1; }
+.morph-card-title strong { display: block; font-size: 12px; font-weight: 630; color: var(--fg); line-height: 1.2; }
+.morph-card-title span { font-size: 9.8px; color: var(--fg-faint); font-weight: 560; }
+.morph-card small { font-size: 10.6px; color: var(--fg-dim); line-height: 1.3; }
+.morph-card.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+
+/* ═══════════════ 1. GOOGLE CHROME MORPH (Material You Connected Tabs & Pill Omnibox) ═══════════════ */
+body.morph-chrome {
+  --ch-strip: #202124;
+  --ch-bar: #35363a;
+  --ch-omni: #202124;
+  --ch-omni-hover: #292a2d;
+  --ch-border: rgba(255, 255, 255, 0.08);
+}
+body.morph-chrome.light {
+  --ch-strip: #d3e3fd;
+  --ch-bar: #ffffff;
+  --ch-omni: #edf2fa;
+  --ch-omni-hover: #e1eaf9;
+  --ch-border: #dadce0;
+}
+body.morph-chrome #sidebar {
+  background: linear-gradient(180deg, var(--ch-strip) 0, var(--ch-strip) 40px, var(--ch-bar) 40px, var(--ch-bar) 100%) !important;
+  border-bottom: 1px solid var(--ch-border) !important;
+}
+body.morph-chrome #tabs-scroll {
+  height: 40px !important;
+  padding: 6px 8px 0 12px !important;
+  align-items: flex-end !important;
+  gap: 2px !important;
+  overflow-y: visible !important;
+}
+body.morph-chrome.mac:not(.fullscreen) #tabs-scroll { padding-left: 82px !important; }
+body.morph-chrome #pinned-tabs,
+body.morph-chrome #tab-list { align-items: flex-end; gap: 2px; }
+body.morph-chrome .tab {
+  height: 30px; margin-bottom: 4px;
+  border-radius: 10px !important;
+  padding: 0 8px 0 10px;
+}
+body.morph-chrome .tab:hover:not(.active) {
+  background: rgba(128, 134, 150, 0.18) !important;
+}
+body.morph-chrome .tab.active {
+  height: 34px !important;
+  margin-bottom: 0 !important;
+  border-radius: 10px 10px 0 0 !important;
+  background: var(--ch-bar) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  overflow: visible !important;
+  z-index: 4;
+}
+/* Signature Chrome inverted bottom curved tab fillets */
+body.morph-chrome .tab.active::before,
+body.morph-chrome .tab.active::after {
+  content: "" !important; display: block !important;
+  position: absolute; bottom: 0; top: auto; width: 10px; height: 10px;
+  pointer-events: none; opacity: 1 !important; border-radius: 0 !important;
+}
+body.morph-chrome .tab.active::before {
+  left: -10px;
+  background: radial-gradient(circle at 0 0, transparent 10px, var(--ch-bar) 10.5px) !important;
+}
+body.morph-chrome .tab.active::after {
+  right: -10px;
+  background: radial-gradient(circle at 10px 0, transparent 10px, var(--ch-bar) 10.5px) !important;
+}
+body.morph-chrome #new-tab-btn,
+body.morph-chrome #btn-new-group-h {
+  width: 28px; height: 28px; border-radius: 50% !important; margin-bottom: 4px;
+}
+body.morph-chrome #ws-bar { height: 40px !important; padding-top: 2px; }
+body.morph-chrome #ws-switcher { background: rgba(128,128,140,0.12); box-shadow: none; border: 0; }
+body.morph-chrome .sb-head { height: 40px !important; padding: 0 6px 0 10px !important; }
+body.morph-chrome .nav-btns .ib,
+body.morph-chrome .sb-foot .ib { border-radius: 50% !important; width: 28px; height: 28px; }
+body.morph-chrome #urlbar {
+  max-width: none !important;
+  height: 30px !important;
+  margin: 5px 8px !important;
+  padding: 0 8px 0 10px !important;
+  border-radius: 999px !important;
+  background: var(--ch-omni) !important;
+  box-shadow: none !important;
+  border: 1px solid transparent !important;
+}
+body.morph-chrome #urlbar:hover {
+  background: var(--ch-omni-hover) !important;
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent) !important;
+}
+body.morph-chrome .sb-foot { height: 40px !important; padding: 0 10px 0 6px !important; }
+
+/* ═══════════════ 2. OPERA / OPERA GX MORPH (Left Vertical Icon Rail + Crimson Top Tabs) ═══════════════ */
+body.morph-opera {
+  --op-strip: #110f18;
+  --op-bar: #1c1828;
+  --op-rail: #14111e;
+  --op-omni: #120f1a;
+  --op-border: rgba(250, 30, 78, 0.24);
+  --op-accent: #fa1e4e;
+}
+body.morph-opera.light {
+  --op-strip: #e9ecf3;
+  --op-bar: #ffffff;
+  --op-rail: #f4f5f9;
+  --op-omni: #f1f3f8;
+  --op-border: rgba(15, 18, 30, 0.11);
+  --op-accent: #fa1e4e;
+}
+body.morph-opera #sidebar {
+  background: linear-gradient(180deg, var(--op-strip) 0, var(--op-strip) 40px, var(--op-bar) 40px, var(--op-bar) 100%) !important;
+  border-bottom: 1px solid var(--op-border) !important;
+}
+body.morph-opera #tabs-scroll {
+  height: 40px !important;
+  padding: 6px 8px 0 12px !important;
+  align-items: flex-end !important;
+  gap: 2px !important;
+}
+body.morph-opera.mac:not(.fullscreen) #tabs-scroll { padding-left: 82px !important; }
+body.morph-opera #pinned-tabs,
+body.morph-opera #tab-list { align-items: flex-end; gap: 2px; }
+body.morph-opera .tab {
+  height: 30px; margin-bottom: 3px;
+  border-radius: 5px !important;
+  font-size: 12px;
+}
+body.morph-opera .tab.active {
+  height: 34px !important;
+  margin-bottom: 0 !important;
+  border-radius: 5px 5px 0 0 !important;
+  background: var(--op-bar) !important;
+  box-shadow: inset 0 2.5px 0 var(--op-accent), inset 1px 0 0 var(--op-border), inset -1px 0 0 var(--op-border), 0 -2px 12px rgba(250, 30, 78, 0.16) !important;
+  color: var(--fg) !important;
+}
+body.morph-opera #new-tab-btn,
+body.morph-opera #btn-new-group-h {
+  border-radius: 5px !important; margin-bottom: 3px;
+}
+body.morph-opera #ws-bar { height: 40px !important; padding-top: 2px; }
+body.morph-opera .sb-head {
+  height: 38px !important;
+  padding: 0 6px 0 54px !important;
+}
+body.morph-opera .nav-btns .ib { border-radius: 5px !important; }
+body.morph-opera #urlbar {
+  max-width: none !important;
+  height: 28px !important;
+  margin: 5px 12px 5px 6px !important;
+  border-radius: 6px !important;
+  background: var(--op-omni) !important;
+  box-shadow: inset 0 0 0 1px var(--op-border) !important;
+}
+body.morph-opera #urlbar:hover {
+  box-shadow: inset 0 0 0 1px var(--op-accent), 0 0 12px rgba(250, 30, 78, 0.22) !important;
+}
+/* Iconic Opera Left-Edge Vertical Icon Rail */
+body.morph-opera .sb-foot {
+  position: fixed !important;
+  left: 0 !important; top: 40px !important; bottom: 0 !important;
+  width: 46px !important; height: auto !important;
+  flex-direction: column !important; align-items: center !important; justify-content: flex-start !important;
+  padding: 10px 0 12px !important; gap: 6px !important;
+  background: var(--op-rail) !important;
+  border-right: 1px solid var(--op-border) !important;
+  box-shadow: inset 2px 0 0 var(--op-accent) !important;
+  z-index: 35 !important;
+}
+body.morph-opera .sb-foot .grow { display: block !important; flex: 1 !important; }
+body.morph-opera .sb-foot-tools {
+  display: flex !important; flex-direction: column !important; align-items: center !important; gap: 6px !important;
+}
+body.morph-opera .sb-foot .ib {
+  width: 32px !important; height: 32px !important; border-radius: 7px !important;
+}
+body.morph-opera .sb-foot .ib:hover {
+  background: color-mix(in srgb, var(--op-accent) 18%, transparent) !important;
+  color: var(--op-accent) !important;
+}
+body.morph-opera #workspace-stage { margin-left: 46px !important; }
+body.morph-opera #cc-pop,
+body.morph-opera #profile-pop {
+  left: 54px !important; right: auto !important; top: 52px !important; bottom: auto !important;
+}
+
+/* ═══════════════ 3. MICROSOFT EDGE MORPH (Fluent Mica Shell, Rounded Frame & Copilot Glow) ═══════════════ */
+body.morph-edge {
+  --ed-shell: linear-gradient(180deg, #191f2a 0%, #1d2431 100%);
+  --ed-tab-act: #2b3342;
+  --ed-omni: #242b38;
+  --ed-omni-hover: #2c3545;
+  --ed-border: rgba(255, 255, 255, 0.1);
+}
+body.morph-edge.light {
+  --ed-shell: linear-gradient(180deg, #e4edf8 0%, #edf2fa 100%);
+  --ed-tab-act: #ffffff;
+  --ed-omni: #ffffff;
+  --ed-omni-hover: #f7fbff;
+  --ed-border: rgba(15, 23, 42, 0.1);
+}
+body.morph-edge::before {
+  background-image: var(--ed-shell) !important;
+}
+body.morph-edge #sidebar {
+  background: transparent !important;
+}
+body.morph-edge #tabs-scroll {
+  height: 40px !important;
+  padding: 5px 8px 2px 12px !important;
+  gap: 4px !important;
+}
+body.morph-edge.mac:not(.fullscreen) #tabs-scroll { padding-left: 82px !important; }
+body.morph-edge .tab {
+  height: 30px; border-radius: 8px !important;
+}
+body.morph-edge .tab.active {
+  background: var(--ed-tab-act) !important;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--ed-border) !important;
+  color: var(--fg) !important;
+}
+body.morph-edge.light .tab.active {
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.08) !important;
+}
+body.morph-edge .sb-head { height: 39px !important; padding: 0 6px 4px 10px !important; }
+body.morph-edge .nav-btns .ib,
+body.morph-edge .sb-foot .ib { border-radius: 6px !important; }
+body.morph-edge #urlbar {
+  max-width: none !important;
+  height: 30px !important;
+  margin: 0 8px 4px !important;
+  padding: 0 8px 0 10px !important;
+  border-radius: 999px !important;
+  background: var(--ed-omni) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), inset 0 0 0 1px var(--ed-border) !important;
+}
+body.morph-edge #urlbar:hover {
+  background: var(--ed-omni-hover) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 120, 212, 0.55), 0 1px 6px rgba(0, 120, 212, 0.16) !important;
+}
+body.morph-edge .sb-foot { height: 39px !important; padding: 0 10px 4px 6px !important; }
+/* Signature Edge Copilot blue-cyan accent button on Web AI */
+body.morph-edge #btn-ai {
+  background: linear-gradient(135deg, #0078d4, #00b4d8 60%, #2dd4bf) !important;
+  color: #ffffff !important;
+  border-radius: 50% !important;
+  box-shadow: 0 2px 8px rgba(0, 120, 212, 0.35) !important;
+}
+body.morph-edge #content {
+  border-radius: 10px !important;
+  box-shadow: 0 0 0 1px var(--ed-border), 0 4px 16px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* ═══════════════ 4. APPLE SAFARI MORPH (Unified Glass Toolbar on TOP + Full-Width Tab Strip BELOW) ═══════════════ */
+body.morph-safari {
+  --sf-bar: rgba(34, 35, 39, 0.92);
+  --sf-strip: rgba(20, 21, 24, 0.92);
+  --sf-tab-act: rgba(58, 60, 67, 0.96);
+  --sf-field: rgba(255, 255, 255, 0.085);
+  --sf-field-hover: rgba(255, 255, 255, 0.13);
+  --sf-line: rgba(255, 255, 255, 0.09);
+}
+body.morph-safari.light {
+  --sf-bar: rgba(246, 247, 249, 0.94);
+  --sf-strip: rgba(229, 231, 236, 0.94);
+  --sf-tab-act: rgba(255, 255, 255, 0.98);
+  --sf-field: rgba(15, 18, 28, 0.055);
+  --sf-field-hover: rgba(255, 255, 255, 0.92);
+  --sf-line: rgba(15, 18, 28, 0.1);
+}
+body.morph-safari #sidebar {
+  background: var(--sf-bar) !important;
+  backdrop-filter: blur(24px) saturate(1.4) !important;
+  border-bottom: 1px solid var(--sf-line) !important;
+}
+/* Flip Safari rows: Row 1 = Unified Toolbar (order 1..3), Row 2 = Full-Width Tab Strip (order 5..6) */
+body.morph-safari .sb-head {
+  order: 1 !important;
+  height: 44px !important;
+  padding: 0 8px 0 10px !important;
+  -webkit-app-region: drag !important;
+}
+body.morph-safari.mac:not(.fullscreen) .sb-head .traffic-space {
+  display: block !important; width: 70px !important; flex: none !important;
+}
+body.morph-safari #urlbar {
+  order: 2 !important;
+  flex: 0 1 460px !important; max-width: 460px !important; min-width: 220px !important;
+  height: 28px !important;
+  margin: 0 auto !important;
+  padding: 0 7px !important;
+  border-radius: 8px !important;
+  background: var(--sf-field) !important;
+  box-shadow: inset 0 0 0 0.5px var(--sf-line) !important;
+}
+body.morph-safari #urlbar:hover {
+  background: var(--sf-field-hover) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent) !important;
+}
+body.morph-safari #url-text {
+  text-align: center !important;
+  padding: 0 4px !important;
+  font-size: 12.6px !important;
+}
+body.morph-safari .sb-foot {
+  order: 3 !important;
+  height: 44px !important;
+  padding: 0 12px 0 8px !important;
+  -webkit-app-region: drag !important;
+}
+body.morph-safari.win:not(.fullscreen) .sb-foot { padding-right: 146px !important; }
+body.morph-safari .horiz-row-break { order: 4 !important; }
+
+/* Safari Row 2: Slim recessed full-width equal-stretch tab bar */
+body.morph-safari #tabs-scroll {
+  order: 5 !important;
+  height: 30px !important;
+  padding: 2px 4px !important;
+  background: var(--sf-strip) !important;
+  border-top: 0.5px solid var(--sf-line) !important;
+  -webkit-app-region: no-drag !important;
+  gap: 2px !important;
+}
+body.morph-safari.mac:not(.fullscreen) #tabs-scroll { padding-left: 4px !important; }
+body.morph-safari #tab-list { flex: 1 1 auto !important; gap: 2px !important; }
+body.morph-safari .tab {
+  flex: 1 1 0% !important; max-width: none !important; min-width: 84px !important; width: auto !important;
+  height: 24px !important; border-radius: 6px !important;
+  padding: 0 8px !important;
+  justify-content: center !important;
+}
+body.morph-safari .tab .title { flex: 0 1 auto !important; text-align: center; font-size: 11.8px !important; }
+body.morph-safari .tab.active {
+  background: var(--sf-tab-act) !important;
+  box-shadow: 0 0.5px 2px rgba(0, 0, 0, 0.14), inset 0 0 0 0.5px var(--sf-line) !important;
+  color: var(--fg) !important;
+}
+body.morph-safari #new-tab-btn,
+body.morph-safari #btn-new-group-h { width: 24px !important; height: 24px !important; border-radius: 6px !important; }
+body.morph-safari #ws-bar {
+  order: 6 !important;
+  height: 30px !important;
+  padding: 2px 6px 2px 2px !important;
+  background: var(--sf-strip) !important;
+  border-top: 0.5px solid var(--sf-line) !important;
+}
+body.morph-safari.win #ws-bar { padding-right: 6px !important; }
+body.morph-safari #ws-switcher { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+body.morph-safari .ws-dot { width: 22px !important; height: 22px !important; border-radius: 5px !important; }
+body.morph-safari #cc-pop { top: 50px !important; right: 12px !important; left: auto !important; bottom: auto !important; }

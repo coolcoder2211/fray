@@ -1017,6 +1017,24 @@
     };
 
     if (tab === 'theme') {
+      // 0) Browser Morph — 1-Click Look Like Any Browser (Google Chrome, Opera, Edge, Safari, Fray)
+      const activeMorph = (s.tabLayout === 'horizontal' && st.browserMorph) ? st.browserMorph : 'fray';
+      const morphGrid = F.h('div.morph-grid', {},
+        (F.BROWSER_MORPHS || []).map((m, idx) => F.h(`button.morph-card${activeMorph === m.id ? '.sel' : ''}${idx === 0 ? '.wide' : ''}`, {
+          style: { '--m-accent': m.accent, '--m-swatch': m.swatch },
+          onclick: () => F.applyBrowserMorph?.(m.id),
+        },
+          F.h('div.morph-card-top', {},
+            F.h('span.morph-card-ic', { html: m.icon }),
+            F.h('div.morph-card-title', {},
+              F.h('strong', { text: m.name }),
+              F.h('span', { text: m.badge }),
+            ),
+          ),
+          F.h('small', { text: m.tagline }),
+        )),
+      );
+
       // 1) 12 Curated 1-Click Skins
       const themeGrid = F.h('div.studio-themes');
       for (const preset of F.STUDIO_THEMES || []) {
@@ -1106,6 +1124,8 @@
       );
 
       scroll.append(
+        F.h('div.sec-label', { text: 'Browser Morph — Look Like Any Browser' }),
+        morphGrid,
         savedLooksSec,
         F.h('div.sec-label', { text: `Full Browser Skins (${(F.STUDIO_THEMES || []).length})` }),
         themeGrid,

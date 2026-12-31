@@ -153,6 +153,7 @@ module.exports = {
     customSoundNames: {},     // { click: 'pop.wav', ... }
   },
   studio: {
+    browserMorph: 'fray',     // fray | chrome | opera | edge | safari
     preset: 'obsidian',       // 12 built-in full skins | custom
     accent2: '#64d2ff',
     glow: 0,                  // 0..100

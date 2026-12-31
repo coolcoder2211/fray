@@ -336,8 +336,67 @@
         toast('All settings reset to default');
         render();
       };
+      const activeMorph = (S.tabLayout === 'horizontal' && st.browserMorph) ? st.browserMorph : 'fray';
+      const MORPH_PRESETS = [
+        { id: 'fray', name: 'Fray', badge: 'Default', desc: 'Vertical glass sidebar & floating rounded page frame.', accent: '#0a84ff', cls: 'bm-prev-fray' },
+        { id: 'chrome', name: 'Google Chrome', badge: 'Material You', desc: 'Curved connected top tabs & wide pill omnibox.', accent: '#1a73e8', cls: 'bm-prev-chrome' },
+        { id: 'opera', name: 'Opera', badge: 'GX Rail', desc: 'Left vertical icon rail & crimson top-bar tabs.', accent: '#fa1e4e', cls: 'bm-prev-opera' },
+        { id: 'edge', name: 'Microsoft Edge', badge: 'Fluent Mica', desc: 'Mica top tabs, rounded frame & Copilot pill.', accent: '#0078d4', cls: 'bm-prev-edge' },
+        { id: 'safari', name: 'Apple Safari', badge: 'macOS Glass', desc: 'Unified glass top bar with centered URL & bottom tab strip.', accent: '#007aff', cls: 'bm-prev-safari' },
+      ];
+      const morphGrid = h('div', 'bm-grid', MORPH_PRESETS.map((m) => {
+        let preview;
+        if (m.id === 'fray') {
+          preview = h('div', `bm-prev ${m.cls}`,
+            h('div', 'bm-sb', h('i', 'bm-pill'), h('i', 'bm-pill act'), h('i', 'bm-pill')),
+            h('div', 'bm-page'),
+          );
+        } else if (m.id === 'chrome') {
+          preview = h('div', `bm-prev ${m.cls}`,
+            h('div', 'bm-strip', h('i', 'bm-tab act'), h('i', 'bm-tab')),
+            h('div', 'bm-bar', h('i', 'bm-omni')),
+            h('div', 'bm-page'),
+          );
+        } else if (m.id === 'opera') {
+          preview = h('div', `bm-prev ${m.cls}`,
+            h('div', 'bm-strip', h('i', 'bm-tab act'), h('i', 'bm-tab')),
+            h('div', 'bm-body-row',
+              h('div', 'bm-rail', h('i'), h('i'), h('i')),
+              h('div', 'bm-col', h('div', 'bm-bar', h('i', 'bm-omni')), h('div', 'bm-page')),
+            ),
+          );
+        } else if (m.id === 'edge') {
+          preview = h('div', `bm-prev ${m.cls}`,
+            h('div', 'bm-strip', h('i', 'bm-tab act'), h('i', 'bm-tab')),
+            h('div', 'bm-bar', h('i', 'bm-omni'), h('i', 'bm-cop')),
+            h('div', 'bm-page'),
+          );
+        } else {
+          preview = h('div', `bm-prev ${m.cls}`,
+            h('div', 'bm-bar', h('i', 'bm-omni')),
+            h('div', 'bm-strip', h('i', 'bm-tab act'), h('i', 'bm-tab')),
+            h('div', 'bm-page'),
+          );
+        }
+        const card = h('button', `bm-card${activeMorph === m.id ? ' sel' : ''}`,
+          preview,
+          h('div', 'bm-meta',
+            h('div', 'bm-head', h('strong', '', m.name), h('span', 'bm-tag', m.badge)),
+            h('small', '', m.desc),
+          ),
+        );
+        card.style.setProperty('--bm-acc', m.accent);
+        card.onclick = () => {
+          api.command('morph', m.id);
+          toast(`Morphed browser into ${m.name}`);
+        };
+        return card;
+      }));
+
       main.append(
-        head('Appearance', 'AI Theme Designer, full browser skins, colors, geometry, sidebar gradients, tabs, and toolbar controls.'),
+        head('Appearance', 'Browser Morph (look like Chrome, Opera, Edge, or Safari), AI Theme Designer, full skins, colors, and layout.'),
+        h('div', 'sec-title', 'Browser Morph — Look Like Any Browser'),
+        h('div', 'card', morphGrid),
         h('div', 'sec-title', 'AI Theme Designer'),
         aiCard,
         h('div', 'sec-title', 'One-Click Full Browser Skins'),

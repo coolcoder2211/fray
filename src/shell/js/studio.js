@@ -221,6 +221,195 @@
     { id: 'hologram', name: 'Hologram' },
   ];
 
+  // ═══════════════════ BROWSER MORPH — 1-CLICK LOOK LIKE ANY BROWSER ═══════════════════
+  const BROWSER_MORPHS = [
+    {
+      id: 'fray',
+      name: 'Fray',
+      short: 'Fray',
+      tagline: 'Vertical sidebar & floating glass frame',
+      accent: '#0a84ff',
+      accent2: '#64d2ff',
+      badge: 'Default',
+      swatch: 'linear-gradient(135deg,#0a84ff,#101726)',
+      icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><rect x="2.5" y="3" width="19" height="18" rx="4.5" stroke="currentColor" stroke-width="1.8"/><line x1="8.5" y1="3.5" x2="8.5" y2="20.5" stroke="currentColor" stroke-width="1.8"/><circle cx="5.5" cy="7.5" r="1" fill="currentColor"/></svg>',
+      buildPatch: () => ({
+        tabLayout: 'vertical',
+        floatingContent: true,
+        pageRadius: 12,
+        glass: true,
+        sidebarGradient: 'ocean',
+        accent: '#0a84ff',
+        studio: {
+          browserMorph: 'fray',
+          accent2: '#64d2ff',
+          uiRadius: 10,
+          frameGap: 8,
+          tabStyle: 'pill',
+          urlBarStyle: 'glass',
+          urlAlign: 'left',
+          glow: 0,
+          borderFx: 'none',
+          chromeMaterial: 'default',
+          uiFont: 'system',
+          customBgOn: false,
+          customSurfaceOn: false,
+          customFgOn: false,
+        },
+      }),
+    },
+    {
+      id: 'chrome',
+      name: 'Google Chrome',
+      short: 'Chrome',
+      tagline: 'Curved connected tabs & Material You pill omnibox',
+      accent: '#1a73e8',
+      accent2: '#8ab4f8',
+      badge: 'Google',
+      swatch: 'linear-gradient(135deg,#4285f4,#34a853 50%,#fbbc05 78%,#ea4335)',
+      icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><circle cx="12" cy="12" r="9.2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/><path d="M12 8.4h8.6M8.9 13.8L4.6 6.4M15.1 13.8l-4.3 7.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+      buildPatch: () => ({
+        tabLayout: 'horizontal',
+        floatingContent: false,
+        pageRadius: 0,
+        glass: false,
+        sidebarGradient: 'matte',
+        accent: '#1a73e8',
+        studio: {
+          browserMorph: 'chrome',
+          accent2: '#8ab4f8',
+          uiRadius: 10,
+          frameGap: 0,
+          tabStyle: 'pill',
+          urlBarStyle: 'pill',
+          urlAlign: 'left',
+          glow: 0,
+          borderFx: 'none',
+          chromeMaterial: 'matte',
+          uiFont: 'system',
+          customBgOn: false,
+          customSurfaceOn: false,
+          customFgOn: false,
+        },
+      }),
+    },
+    {
+      id: 'opera',
+      name: 'Opera',
+      short: 'Opera',
+      tagline: 'Left vertical icon rail & crimson top-bar tabs',
+      accent: '#fa1e4e',
+      accent2: '#ff5c82',
+      badge: 'GX Rail',
+      swatch: 'linear-gradient(135deg,#fa1e4e,#181224)',
+      icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><ellipse cx="12" cy="12" rx="8.5" ry="9.2" stroke="currentColor" stroke-width="2.4"/><ellipse cx="12" cy="12" rx="3.4" ry="5.4" stroke="currentColor" stroke-width="1.5"/></svg>',
+      buildPatch: () => ({
+        theme: 'dark',
+        tabLayout: 'horizontal',
+        floatingContent: false,
+        pageRadius: 0,
+        glass: false,
+        sidebarGradient: 'custom',
+        sidebarGradA: '#2a0c18',
+        sidebarGradB: '#100e17',
+        accent: '#fa1e4e',
+        studio: {
+          browserMorph: 'opera',
+          accent2: '#ff5c82',
+          uiRadius: 6,
+          frameGap: 0,
+          tabStyle: 'pill',
+          urlBarStyle: 'outline',
+          urlAlign: 'left',
+          glow: 24,
+          borderFx: 'none',
+          chromeMaterial: 'matte',
+          uiFont: 'geometric',
+          customBgOn: false,
+          customSurfaceOn: false,
+          customFgOn: false,
+        },
+      }),
+    },
+    {
+      id: 'edge',
+      name: 'Microsoft Edge',
+      short: 'Edge',
+      tagline: 'Fluent Mica top bar, rounded frame & Copilot pill',
+      accent: '#0078d4',
+      accent2: '#38bdf8',
+      badge: 'Fluent',
+      swatch: 'linear-gradient(135deg,#0078d4,#00b4d8 60%,#34d399)',
+      icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M20.2 14.6A8.6 8.6 0 1 0 9.6 20.3c3.4.9 7.6.1 9.8-2.2-2.2 1.2-5.4 1.1-7.4-.6-1.8-1.5-2.1-4.1-.7-5.6 1.2-1.3 3.4-1.3 4.6-.1 1 .9 1.1 2.2.7 3.1 1.4.4 2.8.1 3.6-.3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+      buildPatch: () => ({
+        tabLayout: 'horizontal',
+        floatingContent: true,
+        pageRadius: 10,
+        glass: true,
+        sidebarGradient: 'coastal',
+        accent: '#0078d4',
+        studio: {
+          browserMorph: 'edge',
+          accent2: '#38bdf8',
+          uiRadius: 8,
+          frameGap: 6,
+          tabStyle: 'pill',
+          urlBarStyle: 'pill',
+          urlAlign: 'left',
+          glow: 8,
+          borderFx: 'none',
+          chromeMaterial: 'frosted',
+          uiFont: 'system',
+          customBgOn: false,
+          customSurfaceOn: false,
+          customFgOn: false,
+        },
+      }),
+    },
+    {
+      id: 'safari',
+      name: 'Apple Safari',
+      short: 'Safari',
+      tagline: 'Unified glass toolbar on top & full-width tab strip below',
+      accent: '#007aff',
+      accent2: '#5ac8fa',
+      badge: 'macOS',
+      swatch: 'linear-gradient(135deg,#007aff,#5ac8fa)',
+      icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><circle cx="12" cy="12" r="9.2" stroke="currentColor" stroke-width="1.8"/><polygon points="15.8,8.2 13.4,13.4 8.2,15.8 10.6,10.6" fill="currentColor"/></svg>',
+      buildPatch: () => ({
+        tabLayout: 'horizontal',
+        floatingContent: false,
+        pageRadius: 0,
+        glass: true,
+        sidebarGradient: 'titanium',
+        accent: '#007aff',
+        studio: {
+          browserMorph: 'safari',
+          accent2: '#5ac8fa',
+          uiRadius: 9,
+          frameGap: 0,
+          tabStyle: 'pill',
+          urlBarStyle: 'glass',
+          urlAlign: 'center',
+          glow: 0,
+          borderFx: 'none',
+          chromeMaterial: 'frosted',
+          uiFont: 'system',
+          customBgOn: false,
+          customSurfaceOn: false,
+          customFgOn: false,
+        },
+      }),
+    },
+  ];
+
+  F.BROWSER_MORPHS = BROWSER_MORPHS;
+  F.applyBrowserMorph = async (morphId) => {
+    const m = BROWSER_MORPHS.find((x) => x.id === morphId) || BROWSER_MORPHS[0];
+    await F.patchSettings(m.buildPatch());
+    F.toast(`Morphed browser into ${m.name}`, { icon: 'wand' });
+  };
+
   F.STUDIO_THEMES = STUDIO_THEMES;
   F.SHADERS = SHADERS;
   F.FONTS = FONTS;
@@ -364,6 +553,7 @@
         clockStyle: 'thin', clockScale: 100, searchStyle: 'glass', shortcutStyle: 'squircle', customGreeting: '',
       },
       studio: {
+        browserMorph: 'fray',
         preset: 'obsidian', accent2: '#64d2ff', glow: 0,
         customBgOn: false, customFgOn: false, customSurfaceOn: false,
         uiRadius: 10, frameGap: 8, uiScale: 100, uiFont: 'system', customFont: '',
@@ -466,6 +656,10 @@
     body.classList.toggle('anim-relaxed', spd === 'relaxed');
 
     // Tab styles & URL bar styles
+    const morph = st.browserMorph || 'fray';
+    for (const k of ['chrome', 'opera', 'edge', 'safari']) {
+      body.classList.toggle(`morph-${k}`, morph === k && s.tabLayout === 'horizontal');
+    }
     const tabSt = st.tabStyle || 'pill';
     for (const k of ['underline', 'glowbar', 'minimal', 'outline', 'glass-pill', 'neon', 'floating', 'bracket']) {
       body.classList.toggle(`tab-style-${k}`, tabSt === k);
@@ -675,7 +869,7 @@
 
   // ═══════════════════ 4. FRAY MODS (.fluxmod BUNDLES) ═══════════════════
   const MOD_STUDIO_KEYS = [
-    'accent2', 'glow', 'customBgOn', 'customBg', 'customFgOn', 'customFg', 'customSurfaceOn', 'customSurface',
+    'browserMorph', 'accent2', 'glow', 'customBgOn', 'customBg', 'customFgOn', 'customFg', 'customSurfaceOn', 'customSurface',
     'uiRadius', 'frameGap', 'uiScale', 'uiFont', 'customFont', 'animSpeed',
     'tabStyle', 'urlBarStyle', 'urlAlign', 'urlFull', 'tabClose', 'showFavicons', 'showTabTitles',
     'showNav', 'showEssentials', 'showWorkspaces', 'showAiBtn', 'showBrainBtn', 'showMusicBtn',

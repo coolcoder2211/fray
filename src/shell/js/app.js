@@ -227,10 +227,11 @@
       case 'flux':
       case 'brain': return F.panels.toggle('ai');
       case 'studio': return F.runCommand('settings', 'look');
+      case 'morph': return F.applyBrowserMorph?.(arg || 'fray');
       case 'panic': return F.togglePanic?.();
       case 'toggle-tab-layout': {
         const next = F.settings.tabLayout === 'horizontal' ? 'vertical' : 'horizontal';
-        await F.patchSettings({ tabLayout: next });
+        await F.patchSettings({ tabLayout: next, ...(next === 'vertical' ? { studio: { browserMorph: 'fray' } } : {}) });
         F.toast(next === 'horizontal' ? 'Switched to Horizontal Top Tabs' : 'Switched to Vertical Sidebar Tabs', { icon: next === 'horizontal' ? 'rows' : 'sidebar' });
         return;
       }
